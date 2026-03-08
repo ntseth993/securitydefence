@@ -6,16 +6,18 @@ import { AlertBanner } from "@/components/dashboard/AlertBanner";
 import { DetectionLog } from "@/components/dashboard/DetectionLog";
 import { SearchPanel } from "@/components/dashboard/SearchPanel";
 import { WatchlistPanel } from "@/components/dashboard/WatchlistPanel";
+import { TrackingPanel } from "@/components/dashboard/TrackingPanel";
 import { cameras, detections } from "@/data/mockData";
-import { Camera, Eye, Search, FileText, Shield } from "lucide-react";
+import { Camera, Eye, Search, FileText, Shield, Crosshair } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type Tab = 'cameras' | 'detections' | 'watchlist' | 'search' | 'logs';
+type Tab = 'cameras' | 'detections' | 'watchlist' | 'search' | 'tracking' | 'logs';
 
 const tabs: { id: Tab; label: string; icon: React.ElementType }[] = [
   { id: 'cameras', label: 'Cameras', icon: Camera },
   { id: 'detections', label: 'Detections', icon: Eye },
   { id: 'watchlist', label: 'Watchlist', icon: Shield },
+  { id: 'tracking', label: 'Tracking', icon: Crosshair },
   { id: 'search', label: 'Search', icon: Search },
   { id: 'logs', label: 'Logs', icon: FileText },
 ];
