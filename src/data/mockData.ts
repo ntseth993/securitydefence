@@ -39,7 +39,7 @@ export interface Detection {
 
 // EarthCam archive HLS feeds (real-world cameras, embed-safe)
 export const cameras: Camera[] = [
-  { id: 'cam-001', name: 'CAM-001', location: 'Times Square, New York', status: 'online', ip: '192.168.1.101', lastFrame: '2026-03-08T14:32:11Z', detections: 47, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/08/0900.mp4/playlist.m3u8', streamType: 'hls' },
+  { id: 'cam-001', name: 'CAM-001', location: 'Times Square, New York', status: 'online', ip: '192.168.1.101', lastFrame: '2026-03-08T14:32:11Z', detections: 47, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/08/0800.mp4/playlist.m3u8', streamType: 'hls' },
   { id: 'cam-002', name: 'CAM-002', location: 'Times Square, New York', status: 'online', ip: '192.168.1.102', lastFrame: '2026-03-08T14:32:09Z', detections: 123, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/08/0800.mp4/playlist.m3u8', streamType: 'hls' },
   { id: 'cam-003', name: 'CAM-003', location: 'Times Square, New York', status: 'online', ip: '192.168.1.103', lastFrame: '2026-03-08T14:31:55Z', detections: 8, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/08/0700.mp4/playlist.m3u8', streamType: 'hls' },
   { id: 'cam-004', name: 'CAM-004', location: 'Times Square, New York', status: 'online', ip: '192.168.1.104', lastFrame: '2026-03-08T14:32:10Z', detections: 89, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/08/0600.mp4/playlist.m3u8', streamType: 'hls' },
