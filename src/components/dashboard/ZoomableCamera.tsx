@@ -130,15 +130,28 @@ export const ZoomableCamera = ({ camera, onDetectionSelect, isExpanded = false }
   );
 };
 
-/** High-quality camera feed that switches to max resolution when zoomed */
+/** High-quality camera feed — supports YouTube embeds, HLS, and iframes */
 const HighQualityFeed = ({ camera, requestHD }: { camera: Camera; requestHD: boolean }) => {
   if (camera.status === "offline" || !camera.streamUrl) {
     return <div className="flex h-full w-full items-center justify-center font-mono text-xs text-muted-foreground">NO SIGNAL</div>;
   }
+  if (camera.streamType === "youtube" || camera.streamType === "iframe") {
+    return (
+      <iframe
+        src={camera.streamUrl}
+        title={camera.name}
+        className="h-full w-full pointer-events-none"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowFullScreen
+        style={{ border: 0 }}
+        loading="eager"
+      />
+    );
+  }
   if (camera.streamType === "hls") {
     return <HlsPlayerHQ src={camera.streamUrl} requestHD={requestHD} />;
   }
-  return <iframe src={camera.streamUrl} title={camera.name} className="h-full w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen style={{ border: 0 }} />;
+  return <div className="flex h-full w-full items-center justify-center font-mono text-xs text-muted-foreground">UNSUPPORTED FEED</div>;
 };
 
 /** HLS player that requests highest available quality when zoomed */
