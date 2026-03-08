@@ -37,9 +37,9 @@ export interface Detection {
   matched: boolean;
 }
 
-// Using YouTube channel live embeds — these auto-resolve to the current live stream
+// Using embed-friendly public cameras pages (fallback ready)
 export const cameras: Camera[] = [
-  { id: 'cam-001', name: 'CAM-001', location: 'Times Square, New York', status: 'online', ip: '192.168.1.101', lastFrame: '2026-03-08T14:32:11Z', detections: 47, streamUrl: 'https://www.youtube.com/embed/QTTTY_ra2Tg?autoplay=1&mute=1&controls=0&modestbranding=1&playsinline=1', streamType: 'youtube' },
+  { id: 'cam-001', name: 'CAM-001', location: 'Times Square, New York', status: 'online', ip: '192.168.1.101', lastFrame: '2026-03-08T14:32:11Z', detections: 47, streamUrl: 'https://www.earthcam.com/usa/newyork/timessquare/?cam=tsrobo1', streamType: 'iframe' },
   { id: 'cam-002', name: 'CAM-002', location: 'Shibuya Crossing, Tokyo', status: 'online', ip: '192.168.1.102', lastFrame: '2026-03-08T14:32:09Z', detections: 123, streamUrl: 'https://www.youtube.com/embed/live_stream?channel=UCoMdktPbSTixAyNGwb-UYkQ&autoplay=1&mute=1&controls=0', streamType: 'youtube' },
   { id: 'cam-003', name: 'CAM-003', location: 'Venice, Italy', status: 'online', ip: '192.168.1.103', lastFrame: '2026-03-08T14:31:55Z', detections: 8, streamUrl: 'https://www.youtube.com/embed/live_stream?channel=UC3o_gaqvLoPSRVMc2GmkDrg&autoplay=1&mute=1&controls=0', streamType: 'youtube' },
   { id: 'cam-004', name: 'CAM-004', location: 'Jackson Hole, Wyoming', status: 'online', ip: '192.168.1.104', lastFrame: '2026-03-08T14:32:10Z', detections: 89, streamUrl: 'https://www.youtube.com/embed/live_stream?channel=UCDGknxyOsYhsrsFKqxOblNw&autoplay=1&mute=1&controls=0', streamType: 'youtube' },
@@ -67,3 +67,4 @@ export const detections: Detection[] = [
   { id: 'd-008', personId: 'p-004', personName: 'Maria Santos', cameraId: 'cam-002', cameraName: 'CAM-002', cameraLocation: 'Shibuya Crossing, Tokyo', timestamp: '2026-03-08T14:05:12Z', confidence: 92.5, isFlagged: false, photoUrl: '', matched: true },
   { id: 'd-009', personId: 'p-003', personName: 'Viktor Petrov', cameraId: 'cam-006', cameraName: 'CAM-006', cameraLocation: 'Bratislava, Slovakia', timestamp: '2026-03-08T13:45:30Z', confidence: 89.1, isFlagged: true, photoUrl: '', matched: true },
 ];
+
