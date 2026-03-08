@@ -145,8 +145,15 @@ export const ObjectAnalysisPanel = ({ object, cameraLocation, onClose }: ObjectA
                 <span className="absolute -bottom-1 -right-1 h-4 w-4 border-b-2 border-r-2 border-warning" />
               </div>
             ) : (
-              <div className="relative flex h-40 w-56 items-center justify-center rounded-lg border-2 border-warning/40 bg-warning/5">
-                {isVehicle ? <Car className="h-20 w-20 text-warning/60" /> : <CreditCard className="h-16 w-16 text-warning/60" />}
+              <div className="relative flex h-40 w-56 items-center justify-center rounded-lg border-2 border-warning/40 overflow-hidden">
+                <img
+                  src={getVehicleImage(object.vehicleType)}
+                  alt={object.vehicleType || object.label}
+                  className="absolute inset-0 w-full h-full object-cover opacity-70"
+                />
+                {/* Scan overlay grid */}
+                <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-background/40" />
+                {isVehicle ? <Car className="relative z-10 h-12 w-12 text-warning/80 drop-shadow-lg" /> : <CreditCard className="relative z-10 h-10 w-10 text-warning/80 drop-shadow-lg" />}
                 <span className="absolute -left-1 -top-1 h-4 w-4 border-l-2 border-t-2 border-warning" />
                 <span className="absolute -right-1 -top-1 h-4 w-4 border-r-2 border-t-2 border-warning" />
                 <span className="absolute -bottom-1 -left-1 h-4 w-4 border-b-2 border-l-2 border-warning" />
