@@ -5,15 +5,17 @@ import { CameraGrid } from "@/components/dashboard/CameraGrid";
 import { AlertBanner } from "@/components/dashboard/AlertBanner";
 import { DetectionLog } from "@/components/dashboard/DetectionLog";
 import { SearchPanel } from "@/components/dashboard/SearchPanel";
+import { WatchlistPanel } from "@/components/dashboard/WatchlistPanel";
 import { cameras, detections } from "@/data/mockData";
-import { Camera, Eye, Search, FileText } from "lucide-react";
+import { Camera, Eye, Search, FileText, Shield } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type Tab = 'cameras' | 'detections' | 'search' | 'logs';
+type Tab = 'cameras' | 'detections' | 'watchlist' | 'search' | 'logs';
 
 const tabs: { id: Tab; label: string; icon: React.ElementType }[] = [
   { id: 'cameras', label: 'Cameras', icon: Camera },
   { id: 'detections', label: 'Detections', icon: Eye },
+  { id: 'watchlist', label: 'Watchlist', icon: Shield },
   { id: 'search', label: 'Search', icon: Search },
   { id: 'logs', label: 'Logs', icon: FileText },
 ];
@@ -57,12 +59,13 @@ const Index = () => {
         {activeTab === 'cameras' && (
           <div>
             <p className="mb-3 font-mono text-[10px] text-muted-foreground">
-              🎯 Click on any <span className="text-primary">green box</span> (person), <span className="text-info">blue box</span> (vehicle), or <span className="text-warning">yellow box</span> (plate) on a camera to auto-analyze
+              🔍 Click anywhere on a camera to zoom in • Click <span className="text-primary">green</span>/<span className="text-info">blue</span>/<span className="text-warning">yellow</span> boxes for AI analysis • Expand cameras for full PTZ controls
             </p>
             <CameraGrid cameras={cameras} />
           </div>
         )}
         {activeTab === 'detections' && <DetectionLog detections={detections} />}
+        {activeTab === 'watchlist' && <WatchlistPanel />}
         {activeTab === 'search' && <SearchPanel />}
         {activeTab === 'logs' && <DetectionLog detections={detections} />}
       </main>
