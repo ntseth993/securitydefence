@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { DetectedObject, persons } from "@/data/mockData";
+import { DetectedObject, persons, getVehicleImage } from "@/data/mockData";
 import { Brain, Scan, X, AlertTriangle, CheckCircle, User, Car, CreditCard, Shield, Fingerprint, MapPin, Clock, Target, Radio } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
