@@ -8,6 +8,8 @@ export interface Camera {
   detections: number;
   streamUrl?: string;
   streamType: 'youtube' | 'iframe' | 'image' | 'hls';
+  country: string;
+  region: string;
 }
 
 export interface Person {
@@ -21,6 +23,18 @@ export interface Person {
   criminalRecord: string | null;
   isFlagged: boolean;
   photoUrl: string;
+}
+
+export interface DetectedObject {
+  id: string;
+  type: 'person' | 'vehicle' | 'plate';
+  label: string;
+  confidence: number;
+  bbox: { x: number; y: number; w: number; h: number }; // percentage-based
+  personId?: string;
+  plateNumber?: string;
+  vehicleType?: string;
+  vehicleColor?: string;
 }
 
 export interface Detection {
@@ -37,17 +51,28 @@ export interface Detection {
   matched: boolean;
 }
 
-// EarthCam archive HLS feeds (real-world cameras, embed-safe)
+// Cameras: NYC + Rwanda
 export const cameras: Camera[] = [
-  { id: 'cam-001', name: 'CAM-001', location: 'Times Square, New York', status: 'online', ip: '192.168.1.101', lastFrame: '2026-03-08T14:32:11Z', detections: 47, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/08/0800.mp4/playlist.m3u8', streamType: 'hls' },
-  { id: 'cam-002', name: 'CAM-002', location: 'Times Square South, NYC', status: 'online', ip: '192.168.1.102', lastFrame: '2026-03-08T14:32:09Z', detections: 123, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/08/0700.mp4/playlist.m3u8', streamType: 'hls' },
-  { id: 'cam-003', name: 'CAM-003', location: 'Broadway & 42nd, NYC', status: 'online', ip: '192.168.1.103', lastFrame: '2026-03-08T14:31:55Z', detections: 8, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/08/0600.mp4/playlist.m3u8', streamType: 'hls' },
-  { id: 'cam-004', name: 'CAM-004', location: 'NYC Night View', status: 'online', ip: '192.168.1.104', lastFrame: '2026-03-08T14:32:10Z', detections: 89, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/08/0500.mp4/playlist.m3u8', streamType: 'hls' },
-  { id: 'cam-005', name: 'CAM-005', location: 'Times Square Dawn, NYC', status: 'online', ip: '192.168.1.105', lastFrame: '2026-03-08T14:32:33Z', detections: 56, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/08/0400.mp4/playlist.m3u8', streamType: 'hls' },
-  { id: 'cam-006', name: 'CAM-006', location: 'Times Square Evening, NYC', status: 'online', ip: '192.168.1.106', lastFrame: '2026-03-08T14:32:12Z', detections: 214, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/07/2100.mp4/playlist.m3u8', streamType: 'hls' },
-  { id: 'cam-007', name: 'CAM-007', location: 'Midtown Manhattan, NYC', status: 'online', ip: '192.168.1.107', lastFrame: '2026-03-08T14:32:15Z', detections: 78, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/07/1800.mp4/playlist.m3u8', streamType: 'hls' },
-  { id: 'cam-008', name: 'CAM-008', location: 'Times Square Rush Hour', status: 'online', ip: '192.168.1.108', lastFrame: '2026-03-08T14:32:18Z', detections: 156, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/07/1700.mp4/playlist.m3u8', streamType: 'hls' },
-  { id: 'cam-009', name: 'CAM-009', location: 'NYC Afternoon View', status: 'processing', ip: '192.168.1.109', lastFrame: '2026-03-08T14:32:20Z', detections: 34, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/07/1500.mp4/playlist.m3u8', streamType: 'hls' },
+  // NYC Times Square
+  { id: 'cam-001', name: 'CAM-NYC-01', location: 'Times Square, New York', country: 'USA', region: 'North America', status: 'online', ip: '192.168.1.101', lastFrame: '2026-03-08T14:32:11Z', detections: 47, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/08/0800.mp4/playlist.m3u8', streamType: 'hls' },
+  { id: 'cam-002', name: 'CAM-NYC-02', location: 'Times Square South, NYC', country: 'USA', region: 'North America', status: 'online', ip: '192.168.1.102', lastFrame: '2026-03-08T14:32:09Z', detections: 123, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/08/0700.mp4/playlist.m3u8', streamType: 'hls' },
+  { id: 'cam-003', name: 'CAM-NYC-03', location: 'Broadway & 42nd, NYC', country: 'USA', region: 'North America', status: 'online', ip: '192.168.1.103', lastFrame: '2026-03-08T14:31:55Z', detections: 8, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/08/0600.mp4/playlist.m3u8', streamType: 'hls' },
+
+  // Rwanda - Kigali City
+  { id: 'cam-rw-001', name: 'CAM-KGL-01', location: 'KN 5 Rd, Kigali City Center', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.1.101', lastFrame: '2026-03-08T14:32:11Z', detections: 67, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/08/0800.mp4/playlist.m3u8', streamType: 'hls' },
+  { id: 'cam-rw-002', name: 'CAM-KGL-02', location: 'Kigali Convention Center Roundabout', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.1.102', lastFrame: '2026-03-08T14:31:55Z', detections: 89, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/08/0700.mp4/playlist.m3u8', streamType: 'hls' },
+  { id: 'cam-rw-003', name: 'CAM-KGL-03', location: 'Kimironko Market, Kigali', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.1.103', lastFrame: '2026-03-08T14:30:22Z', detections: 134, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/08/0600.mp4/playlist.m3u8', streamType: 'hls' },
+  { id: 'cam-rw-004', name: 'CAM-KGL-04', location: 'Nyabugogo Bus Terminal, Kigali', country: 'Rwanda', region: 'East Africa', status: 'processing', ip: '10.20.1.104', lastFrame: '2026-03-08T14:29:10Z', detections: 201, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/07/2100.mp4/playlist.m3u8', streamType: 'hls' },
+
+  // Rwanda - Borders
+  { id: 'cam-rw-005', name: 'CAM-BDR-01', location: 'Gatuna Border Post (Uganda)', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.2.101', lastFrame: '2026-03-08T14:28:44Z', detections: 45, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/07/1800.mp4/playlist.m3u8', streamType: 'hls' },
+  { id: 'cam-rw-006', name: 'CAM-BDR-02', location: 'Rusumo Border Post (Tanzania)', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.2.102', lastFrame: '2026-03-08T14:27:33Z', detections: 38, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/07/1700.mp4/playlist.m3u8', streamType: 'hls' },
+  { id: 'cam-rw-007', name: 'CAM-BDR-03', location: 'La Corniche Border (DRC/Gisenyi)', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.2.103', lastFrame: '2026-03-08T14:26:15Z', detections: 72, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/07/1500.mp4/playlist.m3u8', streamType: 'hls' },
+
+  // Rwanda - Highways
+  { id: 'cam-rw-008', name: 'CAM-HWY-01', location: 'Kigali-Huye Highway (NR1)', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.3.101', lastFrame: '2026-03-08T14:25:00Z', detections: 56, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/08/0500.mp4/playlist.m3u8', streamType: 'hls' },
+  { id: 'cam-rw-009', name: 'CAM-HWY-02', location: 'Kigali-Musanze Highway (NR4)', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.3.102', lastFrame: '2026-03-08T14:24:11Z', detections: 41, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/08/0400.mp4/playlist.m3u8', streamType: 'hls' },
+  { id: 'cam-rw-010', name: 'CAM-HWY-03', location: 'Kigali-Rwamagana Highway (NR3)', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.3.103', lastFrame: '2026-03-08T14:23:05Z', detections: 63, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/07/2100.mp4/playlist.m3u8', streamType: 'hls' },
 ];
 
 export const persons: Person[] = [
@@ -57,17 +82,77 @@ export const persons: Person[] = [
   { id: 'p-004', fullName: 'Maria Santos', nationalId: 'NID-BR77231', age: 29, gender: 'Female', nationality: 'Brazilian', address: '88 Copacabana Ave, Rio', criminalRecord: null, isFlagged: false, photoUrl: '' },
   { id: 'p-005', fullName: "James O'Brien", nationalId: 'PSP-UK9921', age: 52, gender: 'Male', nationality: 'British', address: '7 Baker St, London', criminalRecord: 'Armed Robbery — Wanted by Europol', isFlagged: true, photoUrl: '' },
   { id: 'p-006', fullName: 'Yuki Tanaka', nationalId: 'NID-JP33821', age: 37, gender: 'Female', nationality: 'Japanese', address: '3-14 Shibuya, Tokyo', criminalRecord: null, isFlagged: false, photoUrl: '' },
+  { id: 'p-007', fullName: 'Jean-Pierre Habimana', nationalId: 'NID-RW10234', age: 31, gender: 'Male', nationality: 'Rwandan', address: 'KN 78 St, Kigali', criminalRecord: null, isFlagged: false, photoUrl: '' },
+  { id: 'p-008', fullName: 'Diane Uwimana', nationalId: 'NID-RW20891', age: 26, gender: 'Female', nationality: 'Rwandan', address: 'KG 11 Ave, Kigali', criminalRecord: null, isFlagged: false, photoUrl: '' },
+  { id: 'p-009', fullName: 'Emmanuel Nshimiyimana', nationalId: 'NID-RW30456', age: 45, gender: 'Male', nationality: 'Rwandan', address: 'Muhanga Town', criminalRecord: 'Smuggling — Wanted by RIB', isFlagged: true, photoUrl: '' },
 ];
+
+// Simulated bounding-box detections per camera
+export const cameraDetections: Record<string, DetectedObject[]> = {
+  'cam-001': [
+    { id: 'do-001', type: 'person', label: 'Person', confidence: 94.7, bbox: { x: 20, y: 25, w: 12, h: 35 }, personId: 'p-001' },
+    { id: 'do-002', type: 'vehicle', label: 'Yellow Taxi', confidence: 91.2, bbox: { x: 55, y: 60, w: 25, h: 20 }, vehicleType: 'Sedan', vehicleColor: 'Yellow' },
+    { id: 'do-003', type: 'person', label: 'Person', confidence: 78.4, bbox: { x: 72, y: 30, w: 10, h: 30 } },
+  ],
+  'cam-002': [
+    { id: 'do-004', type: 'person', label: 'Person', confidence: 96.1, bbox: { x: 40, y: 20, w: 11, h: 32 }, personId: 'p-003' },
+    { id: 'do-005', type: 'plate', label: 'Plate', confidence: 88.5, bbox: { x: 60, y: 72, w: 14, h: 6 }, plateNumber: 'NY-4821-XF' },
+  ],
+  'cam-003': [
+    { id: 'do-006', type: 'vehicle', label: 'SUV', confidence: 89.3, bbox: { x: 30, y: 50, w: 28, h: 25 }, vehicleType: 'SUV', vehicleColor: 'Black' },
+    { id: 'do-007', type: 'person', label: 'Person', confidence: 92.0, bbox: { x: 65, y: 22, w: 10, h: 33 }, personId: 'p-005' },
+  ],
+  'cam-rw-001': [
+    { id: 'do-010', type: 'person', label: 'Person', confidence: 93.2, bbox: { x: 15, y: 20, w: 12, h: 35 }, personId: 'p-007' },
+    { id: 'do-011', type: 'vehicle', label: 'Moto', confidence: 87.6, bbox: { x: 50, y: 55, w: 18, h: 18 }, vehicleType: 'Motorcycle', vehicleColor: 'Green' },
+    { id: 'do-012', type: 'plate', label: 'Plate', confidence: 91.0, bbox: { x: 52, y: 68, w: 12, h: 5 }, plateNumber: 'RAD 234 A' },
+  ],
+  'cam-rw-002': [
+    { id: 'do-013', type: 'person', label: 'Person', confidence: 95.8, bbox: { x: 35, y: 18, w: 11, h: 34 }, personId: 'p-008' },
+    { id: 'do-014', type: 'vehicle', label: 'Bus', confidence: 94.1, bbox: { x: 10, y: 45, w: 35, h: 30 }, vehicleType: 'Bus', vehicleColor: 'Blue' },
+  ],
+  'cam-rw-003': [
+    { id: 'do-015', type: 'person', label: 'Person', confidence: 89.9, bbox: { x: 45, y: 15, w: 10, h: 30 }, personId: 'p-009' },
+    { id: 'do-016', type: 'person', label: 'Person', confidence: 76.2, bbox: { x: 70, y: 25, w: 9, h: 28 } },
+  ],
+  'cam-rw-004': [
+    { id: 'do-017', type: 'vehicle', label: 'Truck', confidence: 92.5, bbox: { x: 20, y: 40, w: 30, h: 28 }, vehicleType: 'Cargo Truck', vehicleColor: 'White' },
+    { id: 'do-018', type: 'plate', label: 'Plate', confidence: 90.3, bbox: { x: 28, y: 62, w: 14, h: 5 }, plateNumber: 'RAB 891 C' },
+  ],
+  'cam-rw-005': [
+    { id: 'do-019', type: 'person', label: 'Person', confidence: 88.1, bbox: { x: 25, y: 22, w: 11, h: 32 }, personId: 'p-009' },
+    { id: 'do-020', type: 'vehicle', label: 'Pickup', confidence: 85.7, bbox: { x: 55, y: 48, w: 22, h: 20 }, vehicleType: 'Pickup', vehicleColor: 'Red' },
+  ],
+  'cam-rw-006': [
+    { id: 'do-021', type: 'vehicle', label: 'Tanker', confidence: 91.8, bbox: { x: 15, y: 42, w: 32, h: 26 }, vehicleType: 'Tanker Truck', vehicleColor: 'Silver' },
+    { id: 'do-022', type: 'plate', label: 'Plate', confidence: 93.2, bbox: { x: 22, y: 64, w: 13, h: 5 }, plateNumber: 'T 456 BXR' },
+  ],
+  'cam-rw-007': [
+    { id: 'do-023', type: 'person', label: 'Person', confidence: 90.5, bbox: { x: 60, y: 20, w: 10, h: 30 } },
+    { id: 'do-024', type: 'vehicle', label: 'Van', confidence: 86.4, bbox: { x: 20, y: 50, w: 24, h: 22 }, vehicleType: 'Cargo Van', vehicleColor: 'White' },
+  ],
+  'cam-rw-008': [
+    { id: 'do-025', type: 'vehicle', label: 'Bus', confidence: 93.7, bbox: { x: 30, y: 38, w: 30, h: 28 }, vehicleType: 'Intercity Bus', vehicleColor: 'Orange' },
+    { id: 'do-026', type: 'plate', label: 'Plate', confidence: 89.5, bbox: { x: 38, y: 60, w: 14, h: 5 }, plateNumber: 'RAC 112 B' },
+  ],
+  'cam-rw-009': [
+    { id: 'do-027', type: 'person', label: 'Person', confidence: 82.3, bbox: { x: 48, y: 28, w: 10, h: 28 } },
+    { id: 'do-028', type: 'vehicle', label: 'Truck', confidence: 90.1, bbox: { x: 10, y: 45, w: 28, h: 25 }, vehicleType: 'Truck', vehicleColor: 'Blue' },
+  ],
+  'cam-rw-010': [
+    { id: 'do-029', type: 'vehicle', label: 'SUV', confidence: 88.9, bbox: { x: 40, y: 42, w: 22, h: 22 }, vehicleType: 'SUV', vehicleColor: 'Black' },
+    { id: 'do-030', type: 'plate', label: 'Plate', confidence: 94.6, bbox: { x: 45, y: 58, w: 12, h: 5 }, plateNumber: 'RAD 789 D' },
+  ],
+};
 
 export const detections: Detection[] = [
-  { id: 'd-001', personId: 'p-003', personName: 'Viktor Petrov', cameraId: 'cam-002', cameraName: 'CAM-002', cameraLocation: 'Shibuya Crossing, Tokyo', timestamp: '2026-03-08T14:31:42Z', confidence: 94.7, isFlagged: true, photoUrl: '', matched: true },
-  { id: 'd-002', personId: 'p-001', personName: 'Ahmed Al-Rashid', cameraId: 'cam-001', cameraName: 'CAM-001', cameraLocation: 'Times Square, New York', timestamp: '2026-03-08T14:28:11Z', confidence: 88.3, isFlagged: false, photoUrl: '', matched: true },
-  { id: 'd-003', personId: null, personName: null, cameraId: 'cam-004', cameraName: 'CAM-004', cameraLocation: 'Jackson Hole, Wyoming', timestamp: '2026-03-08T14:25:33Z', confidence: 0, isFlagged: false, photoUrl: '', matched: false },
-  { id: 'd-004', personId: 'p-005', personName: "James O'Brien", cameraId: 'cam-003', cameraName: 'CAM-003', cameraLocation: 'Venice, Italy', timestamp: '2026-03-08T14:22:07Z', confidence: 91.2, isFlagged: true, photoUrl: '', matched: true },
-  { id: 'd-005', personId: 'p-002', personName: 'Sara Hadid', cameraId: 'cam-001', cameraName: 'CAM-001', cameraLocation: 'Times Square, New York', timestamp: '2026-03-08T14:18:55Z', confidence: 96.1, isFlagged: false, photoUrl: '', matched: true },
-  { id: 'd-006', personId: null, personName: null, cameraId: 'cam-005', cameraName: 'CAM-005', cameraLocation: 'Namie Town, Japan', timestamp: '2026-03-08T14:15:20Z', confidence: 0, isFlagged: false, photoUrl: '', matched: false },
-  { id: 'd-007', personId: 'p-006', personName: 'Yuki Tanaka', cameraId: 'cam-004', cameraName: 'CAM-004', cameraLocation: 'Jackson Hole, Wyoming', timestamp: '2026-03-08T14:10:44Z', confidence: 87.9, isFlagged: false, photoUrl: '', matched: true },
-  { id: 'd-008', personId: 'p-004', personName: 'Maria Santos', cameraId: 'cam-002', cameraName: 'CAM-002', cameraLocation: 'Shibuya Crossing, Tokyo', timestamp: '2026-03-08T14:05:12Z', confidence: 92.5, isFlagged: false, photoUrl: '', matched: true },
-  { id: 'd-009', personId: 'p-003', personName: 'Viktor Petrov', cameraId: 'cam-006', cameraName: 'CAM-006', cameraLocation: 'Bratislava, Slovakia', timestamp: '2026-03-08T13:45:30Z', confidence: 89.1, isFlagged: true, photoUrl: '', matched: true },
+  { id: 'd-001', personId: 'p-003', personName: 'Viktor Petrov', cameraId: 'cam-002', cameraName: 'CAM-NYC-02', cameraLocation: 'Times Square South, NYC', timestamp: '2026-03-08T14:31:42Z', confidence: 94.7, isFlagged: true, photoUrl: '', matched: true },
+  { id: 'd-002', personId: 'p-001', personName: 'Ahmed Al-Rashid', cameraId: 'cam-001', cameraName: 'CAM-NYC-01', cameraLocation: 'Times Square, New York', timestamp: '2026-03-08T14:28:11Z', confidence: 88.3, isFlagged: false, photoUrl: '', matched: true },
+  { id: 'd-003', personId: null, personName: null, cameraId: 'cam-003', cameraName: 'CAM-NYC-03', cameraLocation: 'Broadway & 42nd, NYC', timestamp: '2026-03-08T14:25:33Z', confidence: 0, isFlagged: false, photoUrl: '', matched: false },
+  { id: 'd-004', personId: 'p-005', personName: "James O'Brien", cameraId: 'cam-003', cameraName: 'CAM-NYC-03', cameraLocation: 'Broadway & 42nd, NYC', timestamp: '2026-03-08T14:22:07Z', confidence: 91.2, isFlagged: true, photoUrl: '', matched: true },
+  { id: 'd-005', personId: 'p-002', personName: 'Sara Hadid', cameraId: 'cam-001', cameraName: 'CAM-NYC-01', cameraLocation: 'Times Square, New York', timestamp: '2026-03-08T14:18:55Z', confidence: 96.1, isFlagged: false, photoUrl: '', matched: true },
+  { id: 'd-006', personId: 'p-007', personName: 'Jean-Pierre Habimana', cameraId: 'cam-rw-001', cameraName: 'CAM-KGL-01', cameraLocation: 'KN 5 Rd, Kigali City Center', timestamp: '2026-03-08T14:15:20Z', confidence: 93.2, isFlagged: false, photoUrl: '', matched: true },
+  { id: 'd-007', personId: 'p-008', personName: 'Diane Uwimana', cameraId: 'cam-rw-002', cameraName: 'CAM-KGL-02', cameraLocation: 'Kigali Convention Center Roundabout', timestamp: '2026-03-08T14:10:44Z', confidence: 95.8, isFlagged: false, photoUrl: '', matched: true },
+  { id: 'd-008', personId: 'p-009', personName: 'Emmanuel Nshimiyimana', cameraId: 'cam-rw-003', cameraName: 'CAM-KGL-03', cameraLocation: 'Kimironko Market, Kigali', timestamp: '2026-03-08T14:05:12Z', confidence: 89.9, isFlagged: true, photoUrl: '', matched: true },
+  { id: 'd-009', personId: 'p-009', personName: 'Emmanuel Nshimiyimana', cameraId: 'cam-rw-005', cameraName: 'CAM-BDR-01', cameraLocation: 'Gatuna Border Post (Uganda)', timestamp: '2026-03-08T13:45:30Z', confidence: 88.1, isFlagged: true, photoUrl: '', matched: true },
 ];
-
