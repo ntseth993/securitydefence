@@ -1,57 +1,119 @@
 import { Camera } from "@/data/mockData";
 import { StatusBadge } from "./StatusBadge";
-import { Video, MapPin, Activity } from "lucide-react";
+import { MapPin, Activity, Maximize2 } from "lucide-react";
+import { useState } from "react";
+import { cn } from "@/lib/utils";
 
 interface CameraGridProps {
   cameras: Camera[];
 }
 
 export const CameraGrid = ({ cameras }: CameraGridProps) => {
+  const [expandedCam, setExpandedCam] = useState<string | null>(null);
+
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {cameras.map((cam) => (
+    <>
+      {/* Expanded overlay */}
+      {expandedCam && (
         <div
-          key={cam.id}
-          className="group relative overflow-hidden rounded-lg border border-border bg-card transition-all hover:border-primary/40 hover:glow-green"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-background/90 backdrop-blur-sm"
+          onClick={() => setExpandedCam(null)}
         >
-          {/* Simulated camera feed */}
-          <div className="relative aspect-video bg-muted">
-            <div className="scanline absolute inset-0" />
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-muted-foreground">
-              <Video className="h-8 w-8 opacity-40" />
-              <span className="font-mono text-xs opacity-60">
-                {cam.status === 'online' ? 'LIVE FEED' : cam.status === 'offline' ? 'NO SIGNAL' : 'ANALYZING...'}
-              </span>
-            </div>
-            {cam.status === 'processing' && (
-              <div className="absolute inset-0 overflow-hidden">
-                <div className="animate-scan absolute inset-x-0 h-0.5 bg-warning/60" />
-              </div>
-            )}
-            {/* Overlay info */}
-            <div className="absolute left-2 top-2">
-              <StatusBadge status={cam.status} />
-            </div>
-            <div className="absolute right-2 top-2 rounded-sm bg-background/80 px-1.5 py-0.5 font-mono text-[10px] text-foreground backdrop-blur-sm">
-              {cam.name}
-            </div>
-            <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between">
-              <span className="rounded-sm bg-background/80 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground backdrop-blur-sm">
-                {cam.ip}
-              </span>
-              <span className="rounded-sm bg-background/80 px-1.5 py-0.5 font-mono text-[10px] text-primary backdrop-blur-sm">
-                <Activity className="mr-1 inline h-3 w-3" />
-                {cam.detections} detections
-              </span>
-            </div>
-          </div>
-          {/* Camera info */}
-          <div className="flex items-center gap-2 border-t border-border px-3 py-2">
-            <MapPin className="h-3 w-3 text-muted-foreground" />
-            <span className="truncate text-xs text-secondary-foreground">{cam.location}</span>
+          <div className="relative w-full max-w-5xl px-4" onClick={(e) => e.stopPropagation()}>
+            {(() => {
+              const cam = cameras.find(c => c.id === expandedCam);
+              if (!cam) return null;
+              return (
+                <div className="overflow-hidden rounded-lg border border-primary/40 glow-green">
+                  <div className="relative aspect-video w-full bg-muted">
+                    <CameraFeed camera={cam} />
+                  </div>
+                  <div className="flex items-center justify-between border-t border-border bg-card px-4 py-2">
+                    <div className="flex items-center gap-3">
+                      <StatusBadge status={cam.status} />
+                      <span className="font-mono text-sm font-bold text-foreground">{cam.name}</span>
+                      <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                        <MapPin className="h-3 w-3" /> {cam.location}
+                      </span>
+                    </div>
+                    <button
+                      onClick={() => setExpandedCam(null)}
+                      className="rounded-md border border-border bg-muted px-3 py-1 font-mono text-xs text-foreground hover:bg-secondary"
+                    >
+                      CLOSE
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         </div>
-      ))}
-    </div>
+      )}
+
+      {/* Grid */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {cameras.map((cam) => (
+          <div
+            key={cam.id}
+            className="group relative overflow-hidden rounded-lg border border-border bg-card transition-all hover:border-primary/40 hover:glow-green"
+          >
+            <div className="relative aspect-video bg-muted">
+              <CameraFeed camera={cam} />
+              {/* Overlay info */}
+              <div className="pointer-events-none absolute inset-0">
+                <div className="absolute left-2 top-2 pointer-events-auto">
+                  <StatusBadge status={cam.status} />
+                </div>
+                <div className="absolute right-2 top-2 flex items-center gap-1">
+                  <span className="rounded-sm bg-background/80 px-1.5 py-0.5 font-mono text-[10px] text-foreground backdrop-blur-sm">
+                    {cam.name}
+                  </span>
+                  <button
+                    onClick={() => setExpandedCam(cam.id)}
+                    className="pointer-events-auto rounded-sm bg-background/80 p-1 text-muted-foreground backdrop-blur-sm transition-colors hover:text-primary"
+                  >
+                    <Maximize2 className="h-3 w-3" />
+                  </button>
+                </div>
+                <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between">
+                  <span className="rounded-sm bg-background/80 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground backdrop-blur-sm">
+                    {cam.ip}
+                  </span>
+                  <span className="rounded-sm bg-background/80 px-1.5 py-0.5 font-mono text-[10px] text-primary backdrop-blur-sm">
+                    <Activity className="mr-1 inline h-3 w-3" />
+                    {cam.detections} detections
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 border-t border-border px-3 py-2">
+              <MapPin className="h-3 w-3 text-muted-foreground" />
+              <span className="truncate text-xs text-secondary-foreground">{cam.location}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+};
+
+const CameraFeed = ({ camera }: { camera: Camera }) => {
+  if (camera.status === 'offline' || !camera.streamUrl) {
+    return (
+      <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-muted-foreground">
+        <span className="font-mono text-xs opacity-60">NO SIGNAL</span>
+      </div>
+    );
+  }
+
+  return (
+    <iframe
+      src={camera.streamUrl}
+      title={`${camera.name} - ${camera.location}`}
+      className="h-full w-full"
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+      allowFullScreen
+      style={{ border: 0 }}
+    />
   );
 };
