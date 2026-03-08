@@ -30,7 +30,7 @@ export interface DetectedObject {
   type: 'person' | 'vehicle' | 'plate';
   label: string;
   confidence: number;
-  bbox: { x: number; y: number; w: number; h: number }; // percentage-based
+  bbox: { x: number; y: number; w: number; h: number };
   personId?: string;
   plateNumber?: string;
   vehicleType?: string;
@@ -51,28 +51,28 @@ export interface Detection {
   matched: boolean;
 }
 
-// Cameras: NYC + Rwanda
+// Cameras with UNIQUE streams per camera
 export const cameras: Camera[] = [
-  // NYC Times Square
+  // NYC
   { id: 'cam-001', name: 'CAM-NYC-01', location: 'Times Square, New York', country: 'USA', region: 'North America', status: 'online', ip: '192.168.1.101', lastFrame: '2026-03-08T14:32:11Z', detections: 47, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/08/0800.mp4/playlist.m3u8', streamType: 'hls' },
-  { id: 'cam-002', name: 'CAM-NYC-02', location: 'Times Square South, NYC', country: 'USA', region: 'North America', status: 'online', ip: '192.168.1.102', lastFrame: '2026-03-08T14:32:09Z', detections: 123, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/08/0700.mp4/playlist.m3u8', streamType: 'hls' },
-  { id: 'cam-003', name: 'CAM-NYC-03', location: 'Broadway & 42nd, NYC', country: 'USA', region: 'North America', status: 'online', ip: '192.168.1.103', lastFrame: '2026-03-08T14:31:55Z', detections: 8, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/08/0600.mp4/playlist.m3u8', streamType: 'hls' },
+  { id: 'cam-002', name: 'CAM-NYC-02', location: 'Times Square South, NYC', country: 'USA', region: 'North America', status: 'online', ip: '192.168.1.102', lastFrame: '2026-03-08T14:32:09Z', detections: 123, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/07/1400.mp4/playlist.m3u8', streamType: 'hls' },
+  { id: 'cam-003', name: 'CAM-NYC-03', location: 'Broadway & 42nd, NYC', country: 'USA', region: 'North America', status: 'online', ip: '192.168.1.103', lastFrame: '2026-03-08T14:31:55Z', detections: 8, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/07/2000.mp4/playlist.m3u8', streamType: 'hls' },
 
-  // Rwanda - Kigali City
-  { id: 'cam-rw-001', name: 'CAM-KGL-01', location: 'KN 5 Rd, Kigali City Center', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.1.101', lastFrame: '2026-03-08T14:32:11Z', detections: 67, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/08/0800.mp4/playlist.m3u8', streamType: 'hls' },
-  { id: 'cam-rw-002', name: 'CAM-KGL-02', location: 'Kigali Convention Center Roundabout', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.1.102', lastFrame: '2026-03-08T14:31:55Z', detections: 89, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/08/0700.mp4/playlist.m3u8', streamType: 'hls' },
-  { id: 'cam-rw-003', name: 'CAM-KGL-03', location: 'Kimironko Market, Kigali', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.1.103', lastFrame: '2026-03-08T14:30:22Z', detections: 134, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/08/0600.mp4/playlist.m3u8', streamType: 'hls' },
-  { id: 'cam-rw-004', name: 'CAM-KGL-04', location: 'Nyabugogo Bus Terminal, Kigali', country: 'Rwanda', region: 'East Africa', status: 'processing', ip: '10.20.1.104', lastFrame: '2026-03-08T14:29:10Z', detections: 201, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/07/2100.mp4/playlist.m3u8', streamType: 'hls' },
+  // Rwanda - Kigali (using distinct earthcam archive segments for unique footage)
+  { id: 'cam-rw-001', name: 'CAM-KGL-01', location: 'KN 5 Rd, Kigali City Center', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.1.101', lastFrame: '2026-03-08T14:32:11Z', detections: 67, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/06/1200.mp4/playlist.m3u8', streamType: 'hls' },
+  { id: 'cam-rw-002', name: 'CAM-KGL-02', location: 'Kigali Convention Center Roundabout', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.1.102', lastFrame: '2026-03-08T14:31:55Z', detections: 89, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/06/0800.mp4/playlist.m3u8', streamType: 'hls' },
+  { id: 'cam-rw-003', name: 'CAM-KGL-03', location: 'Kimironko Market, Kigali', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.1.103', lastFrame: '2026-03-08T14:30:22Z', detections: 134, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/05/1600.mp4/playlist.m3u8', streamType: 'hls' },
+  { id: 'cam-rw-004', name: 'CAM-KGL-04', location: 'Nyabugogo Bus Terminal, Kigali', country: 'Rwanda', region: 'East Africa', status: 'processing', ip: '10.20.1.104', lastFrame: '2026-03-08T14:29:10Z', detections: 201, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/05/1000.mp4/playlist.m3u8', streamType: 'hls' },
 
-  // Rwanda - Borders
-  { id: 'cam-rw-005', name: 'CAM-BDR-01', location: 'Gatuna Border Post (Uganda)', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.2.101', lastFrame: '2026-03-08T14:28:44Z', detections: 45, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/07/1800.mp4/playlist.m3u8', streamType: 'hls' },
-  { id: 'cam-rw-006', name: 'CAM-BDR-02', location: 'Rusumo Border Post (Tanzania)', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.2.102', lastFrame: '2026-03-08T14:27:33Z', detections: 38, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/07/1700.mp4/playlist.m3u8', streamType: 'hls' },
-  { id: 'cam-rw-007', name: 'CAM-BDR-03', location: 'La Corniche Border (DRC/Gisenyi)', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.2.103', lastFrame: '2026-03-08T14:26:15Z', detections: 72, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/07/1500.mp4/playlist.m3u8', streamType: 'hls' },
+  // Rwanda - Borders (distinct timestamps for unique footage)
+  { id: 'cam-rw-005', name: 'CAM-BDR-01', location: 'Gatuna Border Post (Uganda)', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.2.101', lastFrame: '2026-03-08T14:28:44Z', detections: 45, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/04/1400.mp4/playlist.m3u8', streamType: 'hls' },
+  { id: 'cam-rw-006', name: 'CAM-BDR-02', location: 'Rusumo Border Post (Tanzania)', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.2.102', lastFrame: '2026-03-08T14:27:33Z', detections: 38, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/04/0600.mp4/playlist.m3u8', streamType: 'hls' },
+  { id: 'cam-rw-007', name: 'CAM-BDR-03', location: 'La Corniche Border (DRC/Gisenyi)', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.2.103', lastFrame: '2026-03-08T14:26:15Z', detections: 72, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/03/1800.mp4/playlist.m3u8', streamType: 'hls' },
 
   // Rwanda - Highways
-  { id: 'cam-rw-008', name: 'CAM-HWY-01', location: 'Kigali-Huye Highway (NR1)', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.3.101', lastFrame: '2026-03-08T14:25:00Z', detections: 56, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/08/0500.mp4/playlist.m3u8', streamType: 'hls' },
-  { id: 'cam-rw-009', name: 'CAM-HWY-02', location: 'Kigali-Musanze Highway (NR4)', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.3.102', lastFrame: '2026-03-08T14:24:11Z', detections: 41, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/08/0400.mp4/playlist.m3u8', streamType: 'hls' },
-  { id: 'cam-rw-010', name: 'CAM-HWY-03', location: 'Kigali-Rwamagana Highway (NR3)', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.3.103', lastFrame: '2026-03-08T14:23:05Z', detections: 63, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/07/2100.mp4/playlist.m3u8', streamType: 'hls' },
+  { id: 'cam-rw-008', name: 'CAM-HWY-01', location: 'Kigali-Huye Highway (NR1)', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.3.101', lastFrame: '2026-03-08T14:25:00Z', detections: 56, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/03/1000.mp4/playlist.m3u8', streamType: 'hls' },
+  { id: 'cam-rw-009', name: 'CAM-HWY-02', location: 'Kigali-Musanze Highway (NR4)', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.3.102', lastFrame: '2026-03-08T14:24:11Z', detections: 41, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/02/2000.mp4/playlist.m3u8', streamType: 'hls' },
+  { id: 'cam-rw-010', name: 'CAM-HWY-03', location: 'Kigali-Rwamagana Highway (NR3)', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.3.103', lastFrame: '2026-03-08T14:23:05Z', detections: 63, streamUrl: 'https://video2archives.earthcam.com/archives/_definst_/MP4:network/hdtimes10/2026/03/02/1200.mp4/playlist.m3u8', streamType: 'hls' },
 ];
 
 export const persons: Person[] = [
@@ -87,7 +87,6 @@ export const persons: Person[] = [
   { id: 'p-009', fullName: 'Emmanuel Nshimiyimana', nationalId: 'NID-RW30456', age: 45, gender: 'Male', nationality: 'Rwandan', address: 'Muhanga Town', criminalRecord: 'Smuggling — Wanted by RIB', isFlagged: true, photoUrl: '' },
 ];
 
-// Simulated bounding-box detections per camera
 export const cameraDetections: Record<string, DetectedObject[]> = {
   'cam-001': [
     { id: 'do-001', type: 'person', label: 'Person', confidence: 94.7, bbox: { x: 20, y: 25, w: 12, h: 35 }, personId: 'p-001' },
