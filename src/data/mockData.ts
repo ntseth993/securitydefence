@@ -64,28 +64,38 @@ export interface Detection {
   matched: boolean;
 }
 
-// Cameras with diverse LIVE streams — YouTube live, news, webcams
+// Cameras with diverse LIVE streams — YouTube live, news, webcams, traffic cams
 export const cameras: Camera[] = [
-  // NYC — YouTube Live Webcams & News
+  // USA — Live Webcams & News
   { id: 'cam-001', name: 'CAM-NYC-01', location: 'Times Square, New York', country: 'USA', region: 'North America', status: 'online', ip: '192.168.1.101', lastFrame: '2026-03-08T14:32:11Z', detections: 47, streamUrl: 'https://www.youtube.com/embed/1-iS7LArMPA?autoplay=1&mute=1&controls=0&loop=1', streamType: 'youtube' },
   { id: 'cam-002', name: 'CAM-NYC-02', location: 'Times Square South, NYC', country: 'USA', region: 'North America', status: 'online', ip: '192.168.1.102', lastFrame: '2026-03-08T14:32:09Z', detections: 123, streamUrl: 'https://www.youtube.com/embed/AdUw5RdyZxI?autoplay=1&mute=1&controls=0&loop=1', streamType: 'youtube' },
   { id: 'cam-003', name: 'NEWS-CNN', location: 'CNN Live — Atlanta HQ', country: 'USA', region: 'North America', status: 'online', ip: '192.168.1.103', lastFrame: '2026-03-08T14:31:55Z', detections: 8, streamUrl: 'https://www.youtube.com/embed/ekBUqJjFGOg?autoplay=1&mute=1&controls=0', streamType: 'youtube' },
+  { id: 'cam-004', name: 'CAM-MIA-01', location: 'Miami Beach, Florida', country: 'USA', region: 'North America', status: 'online', ip: '192.168.1.104', lastFrame: '2026-03-08T14:30:00Z', detections: 31, streamUrl: 'https://www.youtube.com/embed/4b33NTAuF5E?autoplay=1&mute=1&controls=0&loop=1', streamType: 'youtube' },
+  { id: 'cam-005', name: 'NEWS-NBC', location: 'NBC News — Live', country: 'USA', region: 'North America', status: 'online', ip: '192.168.1.105', lastFrame: '2026-03-08T14:29:00Z', detections: 5, streamUrl: 'https://www.youtube.com/embed/RYbShpBwG28?autoplay=1&mute=1&controls=0', streamType: 'youtube' },
 
-  // Rwanda — Kigali
+  // Europe — News & Traffic
+  { id: 'cam-eu-001', name: 'NEWS-SKYNEWS', location: 'Sky News — London', country: 'UK', region: 'Europe', status: 'online', ip: '10.30.1.101', lastFrame: '2026-03-08T14:32:00Z', detections: 12, streamUrl: 'https://www.youtube.com/embed/9Auq9mYxFEE?autoplay=1&mute=1&controls=0', streamType: 'youtube' },
+  { id: 'cam-eu-002', name: 'NEWS-BBCWORLD', location: 'BBC World News — London', country: 'UK', region: 'Europe', status: 'online', ip: '10.30.1.102', lastFrame: '2026-03-08T14:31:00Z', detections: 9, streamUrl: 'https://www.youtube.com/embed/zuPxJLWn0KQ?autoplay=1&mute=1&controls=0', streamType: 'youtube' },
+  { id: 'cam-eu-003', name: 'CAM-LON-01', location: 'Abbey Road, London', country: 'UK', region: 'Europe', status: 'online', ip: '10.30.1.103', lastFrame: '2026-03-08T14:30:00Z', detections: 44, streamUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1&mute=1&controls=0&loop=1', streamType: 'youtube' },
+  { id: 'cam-eu-004', name: 'NEWS-EURO', location: 'Euronews — Live', country: 'France', region: 'Europe', status: 'online', ip: '10.30.2.101', lastFrame: '2026-03-08T14:28:00Z', detections: 7, streamUrl: 'https://www.youtube.com/embed/pykpO5kQJ98?autoplay=1&mute=1&controls=0', streamType: 'youtube' },
+  { id: 'cam-eu-005', name: 'CAM-PAR-01', location: 'Eiffel Tower, Paris', country: 'France', region: 'Europe', status: 'online', ip: '10.30.2.102', lastFrame: '2026-03-08T14:27:00Z', detections: 88, streamUrl: 'https://www.youtube.com/embed/cVsQLlk-T0s?autoplay=1&mute=1&controls=0&loop=1', streamType: 'youtube' },
+
+  // Rwanda — Kigali & Borders
   { id: 'cam-rw-001', name: 'CAM-KGL-01', location: 'KN 5 Rd, Kigali City Center', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.1.101', lastFrame: '2026-03-08T14:32:11Z', detections: 67, streamUrl: 'https://www.youtube.com/embed/ydYDqZQpim8?autoplay=1&mute=1&controls=0&loop=1', streamType: 'youtube' },
-  { id: 'cam-rw-002', name: 'CAM-KGL-02', location: 'Kigali Convention Center Roundabout', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.1.102', lastFrame: '2026-03-08T14:31:55Z', detections: 89, streamUrl: 'https://www.youtube.com/embed/W0LHTWG-UmQ?autoplay=1&mute=1&controls=0&loop=1', streamType: 'youtube' },
+  { id: 'cam-rw-002', name: 'CAM-KGL-02', location: 'Kigali Convention Center', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.1.102', lastFrame: '2026-03-08T14:31:55Z', detections: 89, streamUrl: 'https://www.youtube.com/embed/W0LHTWG-UmQ?autoplay=1&mute=1&controls=0&loop=1', streamType: 'youtube' },
   { id: 'cam-rw-003', name: 'CAM-KGL-03', location: 'Kimironko Market, Kigali', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.1.103', lastFrame: '2026-03-08T14:30:22Z', detections: 134, streamUrl: 'https://www.youtube.com/embed/j3_Flfganig?autoplay=1&mute=1&controls=0', streamType: 'youtube' },
   { id: 'cam-rw-004', name: 'NEWS-ALJAZEERA', location: 'Al Jazeera English — Live', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.1.104', lastFrame: '2026-03-08T14:29:10Z', detections: 201, streamUrl: 'https://www.youtube.com/embed/F-POY4Q0QSI?autoplay=1&mute=1&controls=0', streamType: 'youtube' },
-
-  // Rwanda — Borders
   { id: 'cam-rw-005', name: 'CAM-BDR-01', location: 'Gatuna Border Post (Uganda)', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.2.101', lastFrame: '2026-03-08T14:28:44Z', detections: 45, streamUrl: 'https://www.youtube.com/embed/86YLFOog4GM?autoplay=1&mute=1&controls=0&loop=1', streamType: 'youtube' },
-  { id: 'cam-rw-006', name: 'CAM-BDR-02', location: 'Rusumo Border Post (Tanzania)', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.2.102', lastFrame: '2026-03-08T14:27:33Z', detections: 38, streamUrl: 'https://www.youtube.com/embed/gCNeDWCI0vo?autoplay=1&mute=1&controls=0&loop=1', streamType: 'youtube' },
+  { id: 'cam-rw-006', name: 'CAM-BDR-02', location: 'Rusumo Border (Tanzania)', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.2.102', lastFrame: '2026-03-08T14:27:33Z', detections: 38, streamUrl: 'https://www.youtube.com/embed/gCNeDWCI0vo?autoplay=1&mute=1&controls=0&loop=1', streamType: 'youtube' },
   { id: 'cam-rw-007', name: 'NEWS-FRANCE24', location: 'France 24 English — Live', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.2.103', lastFrame: '2026-03-08T14:26:15Z', detections: 72, streamUrl: 'https://www.youtube.com/embed/h3MuIUNCCzI?autoplay=1&mute=1&controls=0', streamType: 'youtube' },
-
-  // Rwanda — Highways
   { id: 'cam-rw-008', name: 'CAM-HWY-01', location: 'Kigali-Huye Highway (NR1)', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.3.101', lastFrame: '2026-03-08T14:25:00Z', detections: 56, streamUrl: 'https://www.youtube.com/embed/iEKLFS-aKcw?autoplay=1&mute=1&controls=0&loop=1', streamType: 'youtube' },
   { id: 'cam-rw-009', name: 'NEWS-DW', location: 'DW News — Live', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.3.102', lastFrame: '2026-03-08T14:24:11Z', detections: 41, streamUrl: 'https://www.youtube.com/embed/GE_SfNVNyqk?autoplay=1&mute=1&controls=0', streamType: 'youtube' },
-  { id: 'cam-rw-010', name: 'CAM-HWY-03', location: 'Kigali-Rwamagana Highway (NR3)', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.3.103', lastFrame: '2026-03-08T14:23:05Z', detections: 63, streamUrl: 'https://www.youtube.com/embed/dp8PhLsUcFE?autoplay=1&mute=1&controls=0&loop=1', streamType: 'youtube' },
+  { id: 'cam-rw-010', name: 'CAM-HWY-03', location: 'Kigali-Rwamagana Highway', country: 'Rwanda', region: 'East Africa', status: 'online', ip: '10.20.3.103', lastFrame: '2026-03-08T14:23:05Z', detections: 63, streamUrl: 'https://www.youtube.com/embed/dp8PhLsUcFE?autoplay=1&mute=1&controls=0&loop=1', streamType: 'youtube' },
+
+  // Asia & Middle East
+  { id: 'cam-as-001', name: 'CAM-TKY-01', location: 'Shibuya Crossing, Tokyo', country: 'Japan', region: 'Asia', status: 'online', ip: '10.40.1.101', lastFrame: '2026-03-08T14:20:00Z', detections: 156, streamUrl: 'https://www.youtube.com/embed/3n3Hq7XSBjA?autoplay=1&mute=1&controls=0&loop=1', streamType: 'youtube' },
+  { id: 'cam-as-002', name: 'NEWS-WION', location: 'WION News — India Live', country: 'India', region: 'Asia', status: 'online', ip: '10.40.1.102', lastFrame: '2026-03-08T14:19:00Z', detections: 22, streamUrl: 'https://www.youtube.com/embed/Aw6SEbNCFB0?autoplay=1&mute=1&controls=0', streamType: 'youtube' },
+  { id: 'cam-as-003', name: 'NEWS-TRT', location: 'TRT World — Istanbul', country: 'Turkey', region: 'Asia', status: 'online', ip: '10.40.2.101', lastFrame: '2026-03-08T14:18:00Z', detections: 15, streamUrl: 'https://www.youtube.com/embed/CV5Fooi8YJA?autoplay=1&mute=1&controls=0', streamType: 'youtube' },
 ];
 
 export const persons: Person[] = [
