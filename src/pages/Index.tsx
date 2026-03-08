@@ -68,6 +68,7 @@ const Index = () => {
         )}
         {activeTab === 'detections' && <DetectionLog detections={detections} />}
         {activeTab === 'watchlist' && <WatchlistPanel />}
+        {activeTab === 'tracking' && <TrackingPanel />}
         {activeTab === 'search' && <SearchPanel />}
         {activeTab === 'logs' && <DetectionLog detections={detections} />}
       </main>
