@@ -23,6 +23,19 @@ export interface Person {
   criminalRecord: string | null;
   isFlagged: boolean;
   photoUrl: string;
+  simNumber?: string;
+  cardNumber?: string;
+}
+
+export interface TrackingEvent {
+  id: string;
+  personId: string;
+  type: 'card_payment' | 'sim_location' | 'camera_sighting';
+  timestamp: string;
+  location: string;
+  lat: number;
+  lng: number;
+  details: string;
 }
 
 export interface DetectedObject {
