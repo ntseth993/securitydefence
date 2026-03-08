@@ -136,9 +136,14 @@ const HighQualityFeed = ({ camera, requestHD }: { camera: Camera; requestHD: boo
     return <div className="flex h-full w-full items-center justify-center font-mono text-xs text-muted-foreground">NO SIGNAL</div>;
   }
   if (camera.streamType === "youtube" || camera.streamType === "iframe") {
+    // Force highest quality: append vq=hd2160 for 4K, hd=1 for HD fallback
+    let url = camera.streamUrl;
+    if (camera.streamType === "youtube" && !url.includes("vq=")) {
+      url += (url.includes("?") ? "&" : "?") + "vq=hd2160&hd=1&quality=2160";
+    }
     return (
       <iframe
-        src={camera.streamUrl}
+        src={url}
         title={camera.name}
         className="h-full w-full pointer-events-none"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
