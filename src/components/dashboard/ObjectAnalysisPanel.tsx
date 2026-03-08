@@ -129,9 +129,14 @@ export const ObjectAnalysisPanel = ({ object, cameraLocation, onClose }: ObjectA
             
             {isPerson ? (
               <div className="relative w-48 h-64">
-                {/* Face silhouette with mesh */}
+                {/* Person photo with mesh overlay */}
                 <div className="absolute inset-0 rounded-lg border border-warning/30 bg-warning/5 overflow-hidden">
-                  <FacialMesh isScanning={isAnalyzing} />
+                  {person?.photoUrl && (
+                    <img src={person.photoUrl} alt={person.fullName} className="absolute inset-0 w-full h-full object-cover opacity-70" />
+                  )}
+                  <div className="absolute inset-0">
+                    <FacialMesh isScanning={isAnalyzing} />
+                  </div>
                 </div>
                 {/* Scan frame corners */}
                 <span className="absolute -left-1 -top-1 h-4 w-4 border-l-2 border-t-2 border-warning" />
