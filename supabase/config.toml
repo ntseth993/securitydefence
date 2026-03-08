@@ -1,0 +1,4 @@
+project_id = "smqkjbuyvjnfqihhjvjo"
+
+[functions.analyze-face]
+verify_jwt = false
