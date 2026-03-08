@@ -168,3 +168,48 @@ export const detections: Detection[] = [
   { id: 'd-008', personId: 'p-009', personName: 'Emmanuel Nshimiyimana', cameraId: 'cam-rw-003', cameraName: 'CAM-KGL-03', cameraLocation: 'Kimironko Market, Kigali', timestamp: '2026-03-08T14:05:12Z', confidence: 89.9, isFlagged: true, photoUrl: '', matched: true },
   { id: 'd-009', personId: 'p-009', personName: 'Emmanuel Nshimiyimana', cameraId: 'cam-rw-005', cameraName: 'CAM-BDR-01', cameraLocation: 'Gatuna Border Post (Uganda)', timestamp: '2026-03-08T13:45:30Z', confidence: 88.1, isFlagged: true, photoUrl: '', matched: true },
 ];
+
+/** Vehicle image map based on vehicle type keywords */
+export const getVehicleImage = (vehicleType?: string): string => {
+  if (!vehicleType) return '/vehicles/sedan.jpg';
+  const t = vehicleType.toLowerCase();
+  if (t.includes('bus')) return '/vehicles/bus.jpg';
+  if (t.includes('suv')) return '/vehicles/suv.jpg';
+  if (t.includes('truck') || t.includes('cargo') || t.includes('tanker')) return '/vehicles/truck.jpg';
+  if (t.includes('pickup')) return '/vehicles/truck.jpg';
+  return '/vehicles/sedan.jpg';
+};
+
+/** Mock tracking events for persons */
+export const trackingEvents: TrackingEvent[] = [
+  // Viktor Petrov (p-003) - flagged
+  { id: 'te-001', personId: 'p-003', type: 'card_payment', timestamp: '2026-03-08T08:15:00Z', location: 'Starbucks, 42nd St, NYC', lat: 40.7549, lng: -73.9840, details: 'Card payment $12.45 — Coffee & pastry' },
+  { id: 'te-002', personId: 'p-003', type: 'sim_location', timestamp: '2026-03-08T09:30:00Z', location: 'Cell Tower #NYC-4821, Midtown Manhattan', lat: 40.7580, lng: -73.9855, details: 'SIM ping — Tower triangulation' },
+  { id: 'te-003', personId: 'p-003', type: 'card_payment', timestamp: '2026-03-08T11:42:00Z', location: 'Walgreens, Times Square, NYC', lat: 40.7570, lng: -73.9860, details: 'Card payment $34.99 — Prepaid phone' },
+  { id: 'te-004', personId: 'p-003', type: 'camera_sighting', timestamp: '2026-03-08T12:05:00Z', location: 'CAM-NYC-02, Times Square South', lat: 40.7565, lng: -73.9862, details: 'Facial recognition match — 94.7% confidence' },
+  { id: 'te-005', personId: 'p-003', type: 'sim_location', timestamp: '2026-03-08T13:20:00Z', location: 'Cell Tower #NYC-5102, Hell\'s Kitchen', lat: 40.7623, lng: -73.9936, details: 'SIM ping — Moving west' },
+  { id: 'te-006', personId: 'p-003', type: 'card_payment', timestamp: '2026-03-08T14:10:00Z', location: 'Hertz Car Rental, W 57th St', lat: 40.7646, lng: -73.9798, details: 'Card payment $189.00 — Rental deposit' },
+
+  // Emmanuel Nshimiyimana (p-009) - flagged
+  { id: 'te-010', personId: 'p-009', type: 'sim_location', timestamp: '2026-03-08T06:00:00Z', location: 'Cell Tower #KGL-101, Muhanga', lat: -2.0833, lng: 29.7500, details: 'SIM ping — Home area' },
+  { id: 'te-011', personId: 'p-009', type: 'card_payment', timestamp: '2026-03-08T07:30:00Z', location: 'Total Energies, Muhanga', lat: -2.0840, lng: 29.7510, details: 'Card payment 15,000 RWF — Fuel' },
+  { id: 'te-012', personId: 'p-009', type: 'sim_location', timestamp: '2026-03-08T09:15:00Z', location: 'Cell Tower #KGL-205, Kicukiro', lat: -1.9720, lng: 30.0750, details: 'SIM ping — Approaching Kigali' },
+  { id: 'te-013', personId: 'p-009', type: 'camera_sighting', timestamp: '2026-03-08T10:05:00Z', location: 'CAM-KGL-03, Kimironko Market', lat: -1.9400, lng: 30.1100, details: 'Facial recognition — 89.9% confidence' },
+  { id: 'te-014', personId: 'p-009', type: 'card_payment', timestamp: '2026-03-08T10:45:00Z', location: 'MTN Mobile Money Agent, Kimironko', lat: -1.9405, lng: 30.1108, details: 'Card payment 250,000 RWF — Large cash withdrawal' },
+  { id: 'te-015', personId: 'p-009', type: 'sim_location', timestamp: '2026-03-08T12:30:00Z', location: 'Cell Tower #KGL-312, Gasabo', lat: -1.9280, lng: 30.1200, details: 'SIM ping — Moving north' },
+  { id: 'te-016', personId: 'p-009', type: 'camera_sighting', timestamp: '2026-03-08T13:45:00Z', location: 'CAM-BDR-01, Gatuna Border', lat: -1.2790, lng: 29.8170, details: 'Facial recognition — 88.1% at border' },
+
+  // James O'Brien (p-005) - flagged
+  { id: 'te-020', personId: 'p-005', type: 'card_payment', timestamp: '2026-03-08T09:00:00Z', location: 'Hilton Hotel, 6th Ave, NYC', lat: 40.7632, lng: -73.9800, details: 'Card payment $450.00 — Room charge' },
+  { id: 'te-021', personId: 'p-005', type: 'sim_location', timestamp: '2026-03-08T10:30:00Z', location: 'Cell Tower #NYC-3391, Broadway', lat: 40.7585, lng: -73.9850, details: 'SIM ping — Heading south on Broadway' },
+  { id: 'te-022', personId: 'p-005', type: 'card_payment', timestamp: '2026-03-08T12:15:00Z', location: 'ATM, Chase Bank, 42nd St', lat: 40.7554, lng: -73.9827, details: 'ATM withdrawal $500.00' },
+  { id: 'te-023', personId: 'p-005', type: 'camera_sighting', timestamp: '2026-03-08T13:22:00Z', location: 'CAM-NYC-03, Broadway & 42nd', lat: 40.7560, lng: -73.9870, details: 'Facial recognition — 91.2% confidence' },
+
+  // Ahmed (p-001)
+  { id: 'te-030', personId: 'p-001', type: 'sim_location', timestamp: '2026-03-08T12:00:00Z', location: 'Cell Tower #NYC-2001, Times Square', lat: 40.7580, lng: -73.9855, details: 'SIM ping — Stationary' },
+  { id: 'te-031', personId: 'p-001', type: 'card_payment', timestamp: '2026-03-08T13:15:00Z', location: 'Shake Shack, Times Square', lat: 40.7577, lng: -73.9857, details: 'Card payment $18.50 — Lunch' },
+
+  // Jean-Pierre (p-007)
+  { id: 'te-040', personId: 'p-007', type: 'sim_location', timestamp: '2026-03-08T11:00:00Z', location: 'Cell Tower #KGL-102, Kigali CBD', lat: -1.9500, lng: 30.0588, details: 'SIM ping — City center' },
+  { id: 'te-041', personId: 'p-007', type: 'card_payment', timestamp: '2026-03-08T12:30:00Z', location: 'Bourbon Coffee, KN 5 Rd', lat: -1.9510, lng: 30.0595, details: 'Card payment 5,500 RWF — Coffee' },
+];
