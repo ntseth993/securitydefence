@@ -80,7 +80,7 @@ export const CameraGrid = ({ cameras }: CameraGridProps) => {
           return (
             <div key={cam.id} className="group relative overflow-hidden rounded-lg border border-border bg-card transition-all hover:border-primary/40 hover:glow-green">
               <div className="relative aspect-video bg-muted">
-                <CameraFeed camera={cam} />
+                <LazyCamera camera={cam} />
                 <DetectionOverlay detections={dets} onSelect={(d) => handleDetectionSelect(d, cam)} />
                 <div className="pointer-events-none absolute inset-0">
                   <div className="absolute left-2 top-2 pointer-events-auto"><StatusBadge status={cam.status} /></div>
