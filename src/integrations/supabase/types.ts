@@ -14,7 +14,166 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      ai_analyses: {
+        Row: {
+          analysis_text: string
+          created_at: string
+          detection_id: string
+          id: string
+          model_used: string | null
+          user_id: string
+        }
+        Insert: {
+          analysis_text: string
+          created_at?: string
+          detection_id: string
+          id?: string
+          model_used?: string | null
+          user_id: string
+        }
+        Update: {
+          analysis_text?: string
+          created_at?: string
+          detection_id?: string
+          id?: string
+          model_used?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_analyses_detection_id_fkey"
+            columns: ["detection_id"]
+            isOneToOne: false
+            referencedRelation: "detections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      detections: {
+        Row: {
+          bbox_h: number | null
+          bbox_w: number | null
+          bbox_x: number | null
+          bbox_y: number | null
+          camera_id: string
+          camera_location: string
+          camera_name: string
+          confidence: number
+          created_at: string
+          detection_type: string
+          id: string
+          is_flagged: boolean
+          label: string | null
+          matched: boolean
+          person_id: string | null
+          plate_number: string | null
+          user_id: string
+          vehicle_color: string | null
+          vehicle_type: string | null
+        }
+        Insert: {
+          bbox_h?: number | null
+          bbox_w?: number | null
+          bbox_x?: number | null
+          bbox_y?: number | null
+          camera_id: string
+          camera_location: string
+          camera_name: string
+          confidence?: number
+          created_at?: string
+          detection_type?: string
+          id?: string
+          is_flagged?: boolean
+          label?: string | null
+          matched?: boolean
+          person_id?: string | null
+          plate_number?: string | null
+          user_id: string
+          vehicle_color?: string | null
+          vehicle_type?: string | null
+        }
+        Update: {
+          bbox_h?: number | null
+          bbox_w?: number | null
+          bbox_x?: number | null
+          bbox_y?: number | null
+          camera_id?: string
+          camera_location?: string
+          camera_name?: string
+          confidence?: number
+          created_at?: string
+          detection_type?: string
+          id?: string
+          is_flagged?: boolean
+          label?: string | null
+          matched?: boolean
+          person_id?: string | null
+          plate_number?: string | null
+          user_id?: string
+          vehicle_color?: string | null
+          vehicle_type?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "detections_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "persons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      persons: {
+        Row: {
+          address: string | null
+          age: number | null
+          created_at: string
+          criminal_record: string | null
+          full_name: string
+          gender: string | null
+          id: string
+          is_flagged: boolean
+          national_id: string | null
+          nationality: string | null
+          notes: string | null
+          photo_url: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          address?: string | null
+          age?: number | null
+          created_at?: string
+          criminal_record?: string | null
+          full_name: string
+          gender?: string | null
+          id?: string
+          is_flagged?: boolean
+          national_id?: string | null
+          nationality?: string | null
+          notes?: string | null
+          photo_url?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          address?: string | null
+          age?: number | null
+          created_at?: string
+          criminal_record?: string | null
+          full_name?: string
+          gender?: string | null
+          id?: string
+          is_flagged?: boolean
+          national_id?: string | null
+          nationality?: string | null
+          notes?: string | null
+          photo_url?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
