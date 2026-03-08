@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { persons, trackingEvents, type Person, type TrackingEvent } from "@/data/mockData";
 import { cn } from "@/lib/utils";
+import { TrackingMap } from "./TrackingMap";
 import {
   MapPin, CreditCard, Smartphone, Camera, Search, Clock,
-  AlertTriangle, User, ChevronRight, Radio, Target, Crosshair, Navigation
+  AlertTriangle, User, ChevronRight, Radio, Target, Crosshair
 } from "lucide-react";
 
 const typeIcons: Record<TrackingEvent["type"], React.ElementType> = {
@@ -158,85 +159,10 @@ export const TrackingPanel = () => {
           </div>
 
           <div className="flex flex-1 overflow-hidden">
-            {/* Map visualization */}
-            <div className="flex-1 relative bg-background overflow-hidden">
-              {/* Grid background */}
-              <div className="absolute inset-0 opacity-10" style={{
-                backgroundImage: 'linear-gradient(hsl(var(--warning) / 0.4) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--warning) / 0.4) 1px, transparent 1px)',
-                backgroundSize: '30px 30px'
-              }} />
-
-              {/* Simulated map with location dots */}
-              <div className="absolute inset-4">
-                <div className="relative h-full w-full rounded-lg border border-warning/20 bg-background/80 overflow-hidden">
-                  {/* Map header */}
-                  <div className="absolute top-0 left-0 right-0 flex items-center justify-between bg-background/90 border-b border-warning/20 px-3 py-1.5 z-10">
-                    <div className="flex items-center gap-1.5">
-                      <Navigation className="h-3 w-3 text-warning" />
-                      <span className="font-mono text-[9px] font-bold text-warning uppercase">Live Tracking Map</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <Radio className="h-2.5 w-2.5 text-success animate-pulse" />
-                      <span className="font-mono text-[8px] text-success">LIVE</span>
-                    </div>
-                  </div>
-
-                  {/* Location trail visualization */}
-                  <div className="absolute inset-0 pt-8 p-4">
-                    {personEvents.map((event, i) => {
-                      // Distribute events across the map area
-                      const total = personEvents.length;
-                      const x = 10 + ((total - i - 1) / Math.max(total - 1, 1)) * 75;
-                      const y = 20 + Math.sin((i * 2.5) + event.lat) * 25 + 25;
-                      const isLatest = i === 0;
-                      const Icon = typeIcons[event.type];
-
-                      return (
-                        <div key={event.id} className="absolute" style={{ left: `${x}%`, top: `${y}%` }}>
-                          {/* Connection line to next point */}
-                          {i < personEvents.length - 1 && (
-                            <svg className="absolute -z-10" style={{ width: '200px', height: '200px', left: '-100px', top: '-100px' }}>
-                              <line x1="100" y1="100" x2="140" y2="80" stroke="hsl(var(--warning))" strokeWidth="1" opacity="0.3" strokeDasharray="4,4" />
-                            </svg>
-                          )}
-
-                          {/* Ping rings for latest */}
-                          {isLatest && (
-                            <>
-                              <div className="absolute -inset-4 rounded-full border border-alert/30 animate-ping" />
-                              <div className="absolute -inset-2 rounded-full border border-alert/50 animate-pulse" />
-                            </>
-                          )}
-
-                          {/* Event dot */}
-                          <div className={cn(
-                            "relative flex items-center justify-center rounded-full border-2 cursor-pointer transition-transform hover:scale-150 group",
-                            isLatest ? "h-8 w-8 border-alert bg-alert/20" : "h-5 w-5 border-warning/60 bg-warning/10"
-                          )}>
-                            <Icon className={cn("shrink-0", isLatest ? "h-4 w-4 text-alert" : "h-2.5 w-2.5 text-warning")} />
-
-                            {/* Tooltip */}
-                            <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block z-20 w-44">
-                              <div className="rounded border border-border bg-card p-2 shadow-lg">
-                                <p className="font-mono text-[8px] font-bold text-foreground">{typeLabels[event.type]}</p>
-                                <p className="font-mono text-[8px] text-muted-foreground mt-0.5">{event.details}</p>
-                                <p className="font-mono text-[7px] text-muted-foreground mt-0.5">
-                                  {new Date(event.timestamp).toLocaleString()}
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Crosshair center */}
-                  <Crosshair className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-8 w-8 text-warning/20" />
-                </div>
-              </div>
+            {/* Real Map */}
+            <div className="flex-1 relative overflow-hidden">
+              <TrackingMap events={personEvents} />
             </div>
-
             {/* Event timeline */}
             <div className="w-80 shrink-0 border-l border-border overflow-y-auto">
               <div className="border-b border-border px-3 py-2 flex items-center gap-2">

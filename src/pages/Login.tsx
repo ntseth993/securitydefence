@@ -3,6 +3,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
 import { Shield, Eye, EyeOff, Scan, Lock, Mail } from "lucide-react";
 import { toast } from "sonner";
+import { BiometricScanner } from "@/components/login/BiometricScanner";
 
 const Login = () => {
   const [email, setEmail] = useState("");
@@ -10,6 +11,7 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [isSignUp, setIsSignUp] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [showBiometric, setShowBiometric] = useState(true);
   const { signIn, signUp } = useAuth();
   const navigate = useNavigate();
 
@@ -63,73 +65,82 @@ const Login = () => {
             </span>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="mb-1.5 block font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                Email Address
-              </label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="operator@sentinel.gov"
-                  required
-                  className="h-11 w-full rounded-lg border border-border bg-muted pl-10 pr-4 font-mono text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-                />
-              </div>
-            </div>
+          {showBiometric && !isSignUp ? (
+            <BiometricScanner
+              onComplete={() => setShowBiometric(false)}
+              onSkip={() => setShowBiometric(false)}
+            />
+          ) : (
+            <>
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                  <label className="mb-1.5 block font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                    Email Address
+                  </label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="operator@sentinel.gov"
+                      required
+                      className="h-11 w-full rounded-lg border border-border bg-muted pl-10 pr-4 font-mono text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                    />
+                  </div>
+                </div>
 
-            <div>
-              <label className="mb-1.5 block font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                Password
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <input
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  required
-                  minLength={6}
-                  className="h-11 w-full rounded-lg border border-border bg-muted pl-10 pr-10 font-mono text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-                />
+                <div>
+                  <label className="mb-1.5 block font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                    Password
+                  </label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="••••••••"
+                      required
+                      minLength={6}
+                      className="h-11 w-full rounded-lg border border-border bg-muted pl-10 pr-10 font-mono text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+
                 <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  type="submit"
+                  disabled={loading}
+                  className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary font-mono text-sm font-bold uppercase tracking-wider text-primary-foreground transition-all hover:opacity-90 disabled:opacity-50 glow-green"
                 >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {loading ? (
+                    <span className="animate-pulse">AUTHENTICATING...</span>
+                  ) : (
+                    <>
+                      <Scan className="h-4 w-4" />
+                      {isSignUp ? "CREATE ACCOUNT" : "ACCESS SYSTEM"}
+                    </>
+                  )}
+                </button>
+              </form>
+
+              <div className="mt-4 text-center">
+                <button
+                  onClick={() => { setIsSignUp(!isSignUp); setShowBiometric(!isSignUp ? false : true); }}
+                  className="font-mono text-[11px] text-muted-foreground transition-colors hover:text-primary"
+                >
+                  {isSignUp ? "Already have access? Sign in" : "Request new access credentials"}
                 </button>
               </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary font-mono text-sm font-bold uppercase tracking-wider text-primary-foreground transition-all hover:opacity-90 disabled:opacity-50 glow-green"
-            >
-              {loading ? (
-                <span className="animate-pulse">AUTHENTICATING...</span>
-              ) : (
-                <>
-                  <Scan className="h-4 w-4" />
-                  {isSignUp ? "CREATE ACCOUNT" : "ACCESS SYSTEM"}
-                </>
-              )}
-            </button>
-          </form>
-
-          <div className="mt-4 text-center">
-            <button
-              onClick={() => setIsSignUp(!isSignUp)}
-              className="font-mono text-[11px] text-muted-foreground transition-colors hover:text-primary"
-            >
-              {isSignUp ? "Already have access? Sign in" : "Request new access credentials"}
-            </button>
-          </div>
+            </>
+          )}
         </div>
 
         <p className="mt-6 text-center font-mono text-[10px] text-muted-foreground">
