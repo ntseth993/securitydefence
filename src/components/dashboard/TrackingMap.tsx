@@ -44,16 +44,43 @@ export const TrackingMap = ({ events, className }: TrackingMapProps) => {
 
     const map = L.map(mapRef.current, {
       zoomControl: false,
-      attributionControl: false,
+      attributionControl: true,
     });
     mapInstanceRef.current = map;
 
-    // Dark tile layer
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+    // Base layers
+    const darkLayer = L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
       maxZoom: 19,
-    }).addTo(map);
+      attribution: '&copy; <a href="https://carto.com/">CARTO</a>',
+    });
 
-    // Zoom control top-right
+    const streetLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://openstreetmap.org">OSM</a>',
+    });
+
+    const satelliteLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+      maxZoom: 19,
+      attribution: '&copy; Esri',
+    });
+
+    const topoLayer = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
+      maxZoom: 17,
+      attribution: '&copy; OpenTopoMap',
+    });
+
+    // Default to dark
+    darkLayer.addTo(map);
+
+    // Layer control
+    const baseMaps: Record<string, L.TileLayer> = {
+      "🌑 Dark": darkLayer,
+      "🗺️ Street": streetLayer,
+      "🛰️ Satellite": satelliteLayer,
+      "🏔️ Terrain": topoLayer,
+    };
+
+    L.control.layers(baseMaps, {}, { position: "topright", collapsed: true }).addTo(map);
     L.control.zoom({ position: "topright" }).addTo(map);
 
     const markers: L.LatLng[] = [];
