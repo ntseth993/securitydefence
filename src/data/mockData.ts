@@ -76,15 +76,15 @@ export const cameras: Camera[] = [
 ];
 
 export const persons: Person[] = [
-  { id: 'p-001', fullName: 'Ahmed Al-Rashid', nationalId: 'NID-2847193', age: 34, gender: 'Male', nationality: 'Jordanian', address: '45 Zahran St, Amman', criminalRecord: null, isFlagged: false, photoUrl: '' },
-  { id: 'p-002', fullName: 'Sara Hadid', nationalId: 'NID-9182734', age: 28, gender: 'Female', nationality: 'Lebanese', address: '12 Hamra Blvd, Beirut', criminalRecord: null, isFlagged: false, photoUrl: '' },
-  { id: 'p-003', fullName: 'Viktor Petrov', nationalId: 'PSP-RU4821', age: 41, gender: 'Male', nationality: 'Russian', address: 'Unknown', criminalRecord: 'Fraud, Identity Theft — Interpol Red Notice', isFlagged: true, photoUrl: '' },
-  { id: 'p-004', fullName: 'Maria Santos', nationalId: 'NID-BR77231', age: 29, gender: 'Female', nationality: 'Brazilian', address: '88 Copacabana Ave, Rio', criminalRecord: null, isFlagged: false, photoUrl: '' },
-  { id: 'p-005', fullName: "James O'Brien", nationalId: 'PSP-UK9921', age: 52, gender: 'Male', nationality: 'British', address: '7 Baker St, London', criminalRecord: 'Armed Robbery — Wanted by Europol', isFlagged: true, photoUrl: '' },
-  { id: 'p-006', fullName: 'Yuki Tanaka', nationalId: 'NID-JP33821', age: 37, gender: 'Female', nationality: 'Japanese', address: '3-14 Shibuya, Tokyo', criminalRecord: null, isFlagged: false, photoUrl: '' },
-  { id: 'p-007', fullName: 'Jean-Pierre Habimana', nationalId: 'NID-RW10234', age: 31, gender: 'Male', nationality: 'Rwandan', address: 'KN 78 St, Kigali', criminalRecord: null, isFlagged: false, photoUrl: '' },
-  { id: 'p-008', fullName: 'Diane Uwimana', nationalId: 'NID-RW20891', age: 26, gender: 'Female', nationality: 'Rwandan', address: 'KG 11 Ave, Kigali', criminalRecord: null, isFlagged: false, photoUrl: '' },
-  { id: 'p-009', fullName: 'Emmanuel Nshimiyimana', nationalId: 'NID-RW30456', age: 45, gender: 'Male', nationality: 'Rwandan', address: 'Muhanga Town', criminalRecord: 'Smuggling — Wanted by RIB', isFlagged: true, photoUrl: '' },
+  { id: 'p-001', fullName: 'Ahmed Al-Rashid', nationalId: 'NID-2847193', age: 34, gender: 'Male', nationality: 'Jordanian', address: '45 Zahran St, Amman', criminalRecord: null, isFlagged: false, photoUrl: '/faces/p-001.jpg' },
+  { id: 'p-002', fullName: 'Sara Hadid', nationalId: 'NID-9182734', age: 28, gender: 'Female', nationality: 'Lebanese', address: '12 Hamra Blvd, Beirut', criminalRecord: null, isFlagged: false, photoUrl: '/faces/p-002.jpg' },
+  { id: 'p-003', fullName: 'Viktor Petrov', nationalId: 'PSP-RU4821', age: 41, gender: 'Male', nationality: 'Russian', address: 'Unknown', criminalRecord: 'Fraud, Identity Theft — Interpol Red Notice', isFlagged: true, photoUrl: '/faces/p-003.jpg' },
+  { id: 'p-004', fullName: 'Maria Santos', nationalId: 'NID-BR77231', age: 29, gender: 'Female', nationality: 'Brazilian', address: '88 Copacabana Ave, Rio', criminalRecord: null, isFlagged: false, photoUrl: '/faces/p-004.jpg' },
+  { id: 'p-005', fullName: "James O'Brien", nationalId: 'PSP-UK9921', age: 52, gender: 'Male', nationality: 'British', address: '7 Baker St, London', criminalRecord: 'Armed Robbery — Wanted by Europol', isFlagged: true, photoUrl: '/faces/p-005.jpg' },
+  { id: 'p-006', fullName: 'Yuki Tanaka', nationalId: 'NID-JP33821', age: 37, gender: 'Female', nationality: 'Japanese', address: '3-14 Shibuya, Tokyo', criminalRecord: null, isFlagged: false, photoUrl: '/faces/p-006.jpg' },
+  { id: 'p-007', fullName: 'Jean-Pierre Habimana', nationalId: 'NID-RW10234', age: 31, gender: 'Male', nationality: 'Rwandan', address: 'KN 78 St, Kigali', criminalRecord: null, isFlagged: false, photoUrl: '/faces/p-007.jpg' },
+  { id: 'p-008', fullName: 'Diane Uwimana', nationalId: 'NID-RW20891', age: 26, gender: 'Female', nationality: 'Rwandan', address: 'KG 11 Ave, Kigali', criminalRecord: null, isFlagged: false, photoUrl: '/faces/p-008.jpg' },
+  { id: 'p-009', fullName: 'Emmanuel Nshimiyimana', nationalId: 'NID-RW30456', age: 45, gender: 'Male', nationality: 'Rwandan', address: 'Muhanga Town', criminalRecord: 'Smuggling — Wanted by RIB', isFlagged: true, photoUrl: '/faces/p-009.jpg' },
 ];
 
 export const cameraDetections: Record<string, DetectedObject[]> = {
