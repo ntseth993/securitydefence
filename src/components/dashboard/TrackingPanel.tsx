@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { persons, trackingEvents, type Person, type TrackingEvent } from "@/data/mockData";
 import { cn } from "@/lib/utils";
+import { TrackingMap } from "./TrackingMap";
 import {
   MapPin, CreditCard, Smartphone, Camera, Search, Clock,
-  AlertTriangle, User, ChevronRight, Radio, Target, Crosshair, Navigation
+  AlertTriangle, User, ChevronRight, Radio, Target, Crosshair
 } from "lucide-react";
 
 const typeIcons: Record<TrackingEvent["type"], React.ElementType> = {
