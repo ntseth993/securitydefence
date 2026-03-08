@@ -162,7 +162,7 @@ export const TrackingPanel = () => {
             {/* Real Map */}
             <div className="flex-1 relative overflow-hidden">
               <TrackingMap events={personEvents} />
-
+            </div>
             {/* Event timeline */}
             <div className="w-80 shrink-0 border-l border-border overflow-y-auto">
               <div className="border-b border-border px-3 py-2 flex items-center gap-2">
