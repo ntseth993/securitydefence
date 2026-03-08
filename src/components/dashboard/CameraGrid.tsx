@@ -80,7 +80,7 @@ export const CameraGrid = ({ cameras }: CameraGridProps) => {
           return (
             <div key={cam.id} className="group relative overflow-hidden rounded-lg border border-border bg-card transition-all hover:border-primary/40 hover:glow-green">
               <div className="relative aspect-video bg-muted">
-                <CameraFeed camera={cam} />
+                <LazyCamera camera={cam} />
                 <DetectionOverlay detections={dets} onSelect={(d) => handleDetectionSelect(d, cam)} />
                 <div className="pointer-events-none absolute inset-0">
                   <div className="absolute left-2 top-2 pointer-events-auto"><StatusBadge status={cam.status} /></div>
@@ -113,6 +113,27 @@ export const CameraGrid = ({ cameras }: CameraGridProps) => {
   );
 };
 
+const LazyCamera = ({ camera }: { camera: Camera }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setVisible(true); obs.disconnect(); } }, { rootMargin: '200px' });
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  return (
+    <div ref={ref} className="h-full w-full">
+      {visible ? <CameraFeed camera={camera} /> : (
+        <div className="flex h-full w-full items-center justify-center bg-muted font-mono text-[10px] text-muted-foreground">Loading feed...</div>
+      )}
+    </div>
+  );
+};
+
 const CameraFeed = ({ camera }: { camera: Camera }) => {
   if (camera.status === "offline" || !camera.streamUrl) {
     return <div className="flex h-full w-full items-center justify-center font-mono text-xs text-muted-foreground">NO SIGNAL</div>;
@@ -141,7 +162,7 @@ const HlsPlayer = ({ src }: { src: string }) => {
     }
 
     if (Hls.isSupported()) {
-      const hls = new Hls();
+      const hls = new Hls({ maxBufferLength: 10, maxMaxBufferLength: 20 });
       hls.loadSource(src);
       hls.attachMedia(video);
       hls.on(Hls.Events.ERROR, () => setFailed(true));
