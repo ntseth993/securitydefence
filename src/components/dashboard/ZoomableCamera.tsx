@@ -143,7 +143,7 @@ export const ZoomableCamera = ({ camera, onDetectionSelect, isExpanded = false, 
 };
 
 /** High-quality camera feed — supports YouTube embeds, HLS, and iframes */
-const HighQualityFeed = ({ camera, requestHD }: { camera: Camera; requestHD: boolean }) => {
+const HighQualityFeed = ({ camera, requestHD, isPaused = false }: { camera: Camera; requestHD: boolean; isPaused?: boolean }) => {
   if (camera.status === "offline" || !camera.streamUrl) {
     return <div className="flex h-full w-full items-center justify-center font-mono text-xs text-muted-foreground">NO SIGNAL</div>;
   }
