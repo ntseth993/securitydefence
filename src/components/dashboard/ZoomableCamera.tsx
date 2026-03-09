@@ -14,7 +14,7 @@ interface ZoomableCameraProps {
   onSkipForward?: () => void;
 }
 
-export const ZoomableCamera = ({ camera, onDetectionSelect, isExpanded = false }: ZoomableCameraProps) => {
+export const ZoomableCamera = ({ camera, onDetectionSelect, isExpanded = false, onSkipBack, onSkipForward }: ZoomableCameraProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
