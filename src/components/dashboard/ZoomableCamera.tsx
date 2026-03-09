@@ -100,7 +100,7 @@ export const ZoomableCamera = ({ camera, onDetectionSelect, isExpanded = false, 
             imageRendering: zoom > 2 ? "auto" : undefined,
           }}
         >
-          <HighQualityFeed camera={camera} requestHD={zoom > 1.5} />
+          <HighQualityFeed camera={camera} requestHD={zoom > 1.5} isPaused={isPaused} />
           <DetectionOverlay detections={dets} onSelect={onDetectionSelect} />
         </div>
       </div>
