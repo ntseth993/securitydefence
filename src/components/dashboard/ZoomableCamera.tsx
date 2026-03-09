@@ -147,8 +147,10 @@ const HighQualityFeed = ({ camera, requestHD, isPaused = false }: { camera: Came
   if (camera.status === "offline" || !camera.streamUrl) {
     return <div className="flex h-full w-full items-center justify-center font-mono text-xs text-muted-foreground">NO SIGNAL</div>;
   }
+  if (isPaused) {
+    return <div className="flex h-full w-full items-center justify-center bg-muted font-mono text-xs text-muted-foreground"><Pause className="mr-2 h-5 w-5" /> FEED PAUSED</div>;
+  }
   if (camera.streamType === "youtube" || camera.streamType === "iframe") {
-    // Force highest quality: append vq=hd2160 for 4K, hd=1 for HD fallback
     let url = camera.streamUrl;
     if (camera.streamType === "youtube" && !url.includes("vq=")) {
       url += (url.includes("?") ? "&" : "?") + "vq=hd2160&hd=1&quality=2160";
