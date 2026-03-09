@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { Camera, DetectedObject, cameraDetections } from "@/data/mockData";
 import { DetectionOverlay } from "./DetectionOverlay";
-import { ZoomIn, ZoomOut, RotateCcw, Crosshair } from "lucide-react";
+import { ZoomIn, ZoomOut, RotateCcw, Crosshair, Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Slider } from "@/components/ui/slider";
 import Hls from "hls.js";
@@ -10,9 +10,11 @@ interface ZoomableCameraProps {
   camera: Camera;
   onDetectionSelect: (det: DetectedObject) => void;
   isExpanded?: boolean;
+  onSkipBack?: () => void;
+  onSkipForward?: () => void;
 }
 
-export const ZoomableCamera = ({ camera, onDetectionSelect, isExpanded = false }: ZoomableCameraProps) => {
+export const ZoomableCamera = ({ camera, onDetectionSelect, isExpanded = false, onSkipBack, onSkipForward }: ZoomableCameraProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -20,6 +22,7 @@ export const ZoomableCamera = ({ camera, onDetectionSelect, isExpanded = false }
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [panStart, setPanStart] = useState({ x: 0, y: 0 });
   const [isZoomMode, setIsZoomMode] = useState(true);
+  const [isPaused, setIsPaused] = useState(false);
 
   const dets = cameraDetections[camera.id] || [];
   const maxZoom = 8;
@@ -97,9 +100,18 @@ export const ZoomableCamera = ({ camera, onDetectionSelect, isExpanded = false }
             imageRendering: zoom > 2 ? "auto" : undefined,
           }}
         >
-          <HighQualityFeed camera={camera} requestHD={zoom > 1.5} />
+          <HighQualityFeed camera={camera} requestHD={zoom > 1.5} isPaused={isPaused} />
           <DetectionOverlay detections={dets} onSelect={onDetectionSelect} />
         </div>
+      </div>
+
+      {/* Playback controls */}
+      <div className="absolute bottom-2 left-1/2 z-30 -translate-x-1/2 flex items-center gap-1 rounded-md border border-border bg-background/90 p-1 backdrop-blur-sm">
+        <button onClick={() => onSkipBack?.()} className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground" title="Previous camera"><SkipBack className="h-3.5 w-3.5" /></button>
+        <button onClick={() => setIsPaused(!isPaused)} className={cn("rounded p-1 transition-colors", isPaused ? "bg-destructive/20 text-destructive" : "text-muted-foreground hover:bg-muted hover:text-foreground")} title={isPaused ? "Resume" : "Pause"}>
+          {isPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+        </button>
+        <button onClick={() => onSkipForward?.()} className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground" title="Next camera"><SkipForward className="h-3.5 w-3.5" /></button>
       </div>
 
       {/* Zoom controls */}
@@ -131,12 +143,14 @@ export const ZoomableCamera = ({ camera, onDetectionSelect, isExpanded = false }
 };
 
 /** High-quality camera feed — supports YouTube embeds, HLS, and iframes */
-const HighQualityFeed = ({ camera, requestHD }: { camera: Camera; requestHD: boolean }) => {
+const HighQualityFeed = ({ camera, requestHD, isPaused = false }: { camera: Camera; requestHD: boolean; isPaused?: boolean }) => {
   if (camera.status === "offline" || !camera.streamUrl) {
     return <div className="flex h-full w-full items-center justify-center font-mono text-xs text-muted-foreground">NO SIGNAL</div>;
   }
+  if (isPaused) {
+    return <div className="flex h-full w-full items-center justify-center bg-muted font-mono text-xs text-muted-foreground"><Pause className="mr-2 h-5 w-5" /> FEED PAUSED</div>;
+  }
   if (camera.streamType === "youtube" || camera.streamType === "iframe") {
-    // Force highest quality: append vq=hd2160 for 4K, hd=1 for HD fallback
     let url = camera.streamUrl;
     if (camera.streamType === "youtube" && !url.includes("vq=")) {
       url += (url.includes("?") ? "&" : "?") + "vq=hd2160&hd=1&quality=2160";
