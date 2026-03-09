@@ -22,6 +22,7 @@ export const ZoomableCamera = ({ camera, onDetectionSelect, isExpanded = false, 
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [panStart, setPanStart] = useState({ x: 0, y: 0 });
   const [isZoomMode, setIsZoomMode] = useState(true);
+  const [isPaused, setIsPaused] = useState(false);
 
   const dets = cameraDetections[camera.id] || [];
   const maxZoom = 8;
