@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { Camera, DetectedObject, cameraDetections } from "@/data/mockData";
 import { DetectionOverlay } from "./DetectionOverlay";
-import { ZoomIn, ZoomOut, RotateCcw, Crosshair } from "lucide-react";
+import { ZoomIn, ZoomOut, RotateCcw, Crosshair, Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Slider } from "@/components/ui/slider";
 import Hls from "hls.js";
