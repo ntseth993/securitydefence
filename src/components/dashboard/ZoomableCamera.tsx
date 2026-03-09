@@ -10,6 +10,8 @@ interface ZoomableCameraProps {
   camera: Camera;
   onDetectionSelect: (det: DetectedObject) => void;
   isExpanded?: boolean;
+  onSkipBack?: () => void;
+  onSkipForward?: () => void;
 }
 
 export const ZoomableCamera = ({ camera, onDetectionSelect, isExpanded = false }: ZoomableCameraProps) => {
