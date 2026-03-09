@@ -102,6 +102,15 @@ export const ZoomableCamera = ({ camera, onDetectionSelect, isExpanded = false }
         </div>
       </div>
 
+      {/* Playback controls */}
+      <div className="absolute bottom-2 left-1/2 z-30 -translate-x-1/2 flex items-center gap-1 rounded-md border border-border bg-background/90 p-1 backdrop-blur-sm">
+        <button onClick={() => onSkipBack?.()} className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground" title="Previous camera"><SkipBack className="h-3.5 w-3.5" /></button>
+        <button onClick={() => setIsPaused(!isPaused)} className={cn("rounded p-1 transition-colors", isPaused ? "bg-destructive/20 text-destructive" : "text-muted-foreground hover:bg-muted hover:text-foreground")} title={isPaused ? "Resume" : "Pause"}>
+          {isPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+        </button>
+        <button onClick={() => onSkipForward?.()} className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground" title="Next camera"><SkipForward className="h-3.5 w-3.5" /></button>
+      </div>
+
       {/* Zoom controls */}
       <div className="absolute bottom-2 right-2 z-30 flex items-center gap-1 rounded-md border border-border bg-background/90 p-1 backdrop-blur-sm">
         <button onClick={() => { const nz = Math.min(zoom * 1.5, maxZoom); setPan(clampPan(pan.x, pan.y, nz)); setZoom(nz); }} className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"><ZoomIn className="h-3.5 w-3.5" /></button>
