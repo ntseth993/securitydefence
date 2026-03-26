@@ -38,9 +38,9 @@ export const ObjectAnalysisPanel = ({ object, cameraLocation, onClose }: ObjectA
     };
 
     try {
-      const resp = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/analyze-face`, {
+      const resp = await fetch(`/api/analyze`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}` },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ detectionInfo: objectInfo }),
       });
 

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -44,13 +44,14 @@ export const WatchlistPanel = () => {
 
   const fetchPersons = async () => {
     if (!user) return;
-    const { data, error } = await supabase
-      .from("persons")
-      .select("*")
-      .order("created_at", { ascending: false });
-    if (error) { toast.error("Failed to load watchlist"); return; }
-    setPersons(data || []);
-    setLoading(false);
+    try {
+      const data = await apiRequest<PersonRecord[]>("/persons");
+      setPersons(data || []);
+    } catch {
+      toast.error("Failed to load watchlist");
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => { fetchPersons(); }, [user]);
@@ -62,7 +63,6 @@ export const WatchlistPanel = () => {
     }
 
     const payload = {
-      user_id: user.id,
       full_name: form.full_name,
       national_id: form.national_id || null,
       age: form.age || null,
@@ -75,27 +75,31 @@ export const WatchlistPanel = () => {
       notes: form.notes || null,
     };
 
-    if (editingId) {
-      const { error } = await supabase.from("persons").update(payload).eq("id", editingId);
-      if (error) { toast.error("Failed to update"); return; }
-      toast.success("Person updated");
-    } else {
-      const { error } = await supabase.from("persons").insert(payload);
-      if (error) { toast.error("Failed to add person"); return; }
-      toast.success("Person added to watchlist");
+    try {
+      if (editingId) {
+        await apiRequest(`/persons/${editingId}`, { method: "PUT", body: JSON.stringify(payload) });
+        toast.success("Person updated");
+      } else {
+        await apiRequest("/persons", { method: "POST", body: JSON.stringify(payload) });
+        toast.success("Person added to watchlist");
+      }
+      setForm(emptyPerson);
+      setShowForm(false);
+      setEditingId(null);
+      fetchPersons();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to save");
     }
-
-    setForm(emptyPerson);
-    setShowForm(false);
-    setEditingId(null);
-    fetchPersons();
   };
 
   const handleDelete = async (id: string) => {
-    const { error } = await supabase.from("persons").delete().eq("id", id);
-    if (error) { toast.error("Failed to delete"); return; }
-    toast.success("Person removed");
-    fetchPersons();
+    try {
+      await apiRequest(`/persons/${id}`, { method: "DELETE" });
+      toast.success("Person removed");
+      fetchPersons();
+    } catch {
+      toast.error("Failed to delete");
+    }
   };
 
   const handleEdit = (p: PersonRecord) => {
@@ -116,10 +120,27 @@ export const WatchlistPanel = () => {
   };
 
   const toggleFlag = async (p: PersonRecord) => {
-    const { error } = await supabase.from("persons").update({ is_flagged: !p.is_flagged }).eq("id", p.id);
-    if (error) { toast.error("Failed to update flag"); return; }
-    toast.success(p.is_flagged ? "Unflagged" : "Flagged as threat");
-    fetchPersons();
+    try {
+      await apiRequest(`/persons/${p.id}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          full_name: p.full_name,
+          national_id: p.national_id,
+          age: p.age,
+          gender: p.gender,
+          nationality: p.nationality,
+          address: p.address,
+          criminal_record: p.criminal_record,
+          is_flagged: !p.is_flagged,
+          photo_url: p.photo_url,
+          notes: p.notes,
+        }),
+      });
+      toast.success(p.is_flagged ? "Unflagged" : "Flagged as threat");
+      fetchPersons();
+    } catch {
+      toast.error("Failed to update flag");
+    }
   };
 
   const filtered = persons.filter(p =>
@@ -130,7 +151,6 @@ export const WatchlistPanel = () => {
 
   return (
     <div className="space-y-4">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Shield className="h-4 w-4 text-primary" />
@@ -150,7 +170,6 @@ export const WatchlistPanel = () => {
         </button>
       </div>
 
-      {/* Search */}
       <div className="relative">
         <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
         <input
@@ -161,7 +180,6 @@ export const WatchlistPanel = () => {
         />
       </div>
 
-      {/* Add/Edit Form */}
       {showForm && (
         <div className="rounded-lg border border-primary/30 bg-card p-4">
           <div className="mb-3 flex items-center justify-between">
@@ -194,7 +212,6 @@ export const WatchlistPanel = () => {
         </div>
       )}
 
-      {/* Persons List */}
       {loading ? (
         <div className="flex items-center justify-center py-12">
           <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
