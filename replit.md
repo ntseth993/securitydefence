@@ -1,62 +1,59 @@
-# SentinelVision — Face Recognition Surveillance System
+# SentinelVision — AI Surveillance Platform
 
 ## Overview
-A full-stack AI surveillance dashboard built with React + Vite (frontend) and Express (backend). Originally built on Lovable with Supabase; migrated to Replit with a PostgreSQL database and session-based auth.
+SentinelVision is a full-stack AI-powered surveillance management platform. It provides real-time facial recognition, vehicle tracking, license plate analysis, phone tracking, and threat assessment across a multi-camera network.
 
 ## Architecture
 
-### Frontend (Vite + React + TypeScript)
-- **Port**: 5000 (proxied from Vite dev server)
-- **Framework**: React 18, React Router v6, TanStack Query
-- **UI**: Tailwind CSS, shadcn/ui components, Radix UI
-- **Auth**: Session-based via `/api/auth` endpoints
-- Entry: `src/main.tsx` → `src/App.tsx`
+### Stack
+- **Frontend**: React 18 + TypeScript + Vite (port 5000)
+- **Backend**: Express.js + TypeScript (port 3000)
+- **Database**: PostgreSQL via Drizzle ORM
+- **Auth**: Session-based auth with `express-session` + `connect-pg-simple`
+- **AI**: OpenRouter API (`google/gemini-2.0-flash-001`) for surveillance analysis
 
-### Backend (Express + TypeScript)
-- **Port**: 3000
-- **Runtime**: Node.js via `tsx`
-- Entry: `server/index.ts`
-- Routes:
-  - `POST /api/auth/signup` — Register
-  - `POST /api/auth/signin` — Login
-  - `POST /api/auth/signout` — Logout
-  - `GET  /api/auth/me` — Current user
-  - `GET/POST/PUT/DELETE /api/persons` — Watchlist CRUD
-  - `POST /api/analyze` — AI analysis (streaming SSE via OpenRouter)
-
-### Database (PostgreSQL via Drizzle ORM)
-- Schema defined in `shared/schema.ts`
-- Tables: `users`, `persons`, `detections`, `ai_analyses`
-- Config: `drizzle.config.ts`
-- Push schema: `npm run db:push`
-
-## Key Files
-- `server/index.ts` — Express app setup with sessions
-- `server/routes/auth.ts` — Authentication routes
-- `server/routes/persons.ts` — Watchlist CRUD
-- `server/routes/analyze.ts` — AI analysis proxy (streaming)
-- `shared/schema.ts` — Drizzle schema
-- `src/hooks/useAuth.tsx` — Auth context (uses `/api/auth`)
-- `src/lib/api.ts` — API client helper
-- `src/data/mockData.ts` — Mock cameras, persons, detections
-- `vite.config.ts` — Vite config with proxy to port 3000
-
-## Environment Variables
-- `DATABASE_URL` — PostgreSQL connection string (auto-set by Replit)
-- `SESSION_SECRET` — Session signing secret (optional, has default)
-- `OPENROUTER_API_KEY` — For AI analysis feature (optional, set via Secrets)
-
-## Running
-```bash
-npm run dev        # Starts both server (port 3000) and Vite (port 5000)
-npm run db:push    # Push schema changes to database
+### Project Structure
+```
+├── src/                  # React frontend
+│   ├── App.tsx
+│   ├── hooks/useAuth.tsx # Session-based auth context
+│   ├── lib/api.ts        # Fetch wrapper for /api routes
+│   ├── pages/            # Login, Index, NotFound
+│   └── components/       # UI components
+├── server/               # Express backend
+│   ├── index.ts          # Server entry point
+│   ├── db.ts             # Drizzle + pg pool
+│   └── routes/
+│       ├── auth.ts       # /api/auth (signup, signin, signout, me)
+│       ├── persons.ts    # /api/persons (CRUD watchlist)
+│       ├── analyze.ts    # /api/analyze (AI analysis via OpenRouter, SSE streaming)
+│       └── phonetrack.ts # /api/phone-track (carrier/location lookup)
+├── shared/
+│   └── schema.ts         # Drizzle schema (users, persons, detections, ai_analyses)
+├── drizzle.config.ts     # Drizzle Kit config
+└── vite.config.ts        # Vite config with /api proxy to port 3000
 ```
 
-## Features
-- Login/signup with session auth
-- Live camera grid with YouTube/iframe streams
-- Detection overlay with bounding boxes
-- AI analysis panel (streaming) — requires OPENROUTER_API_KEY
-- Persons watchlist (CRUD, backed by PostgreSQL)
-- Tracking panel with map
-- Search across mock persons database
+### Key Design Decisions
+- Vite dev server proxies `/api` requests to the Express server (port 3000)
+- All Supabase/Edge Function logic has been ported to Express routes
+- Auth uses PostgreSQL-backed sessions (no JWT on the client)
+- AI analysis route streams SSE responses from OpenRouter
+
+## Environment Variables
+- `DATABASE_URL` — PostgreSQL connection string (auto-provisioned by Replit)
+- `SESSION_SECRET` — Secret for signing session cookies (set in Replit Secrets)
+- `OPENROUTER_API_KEY` — Required for AI analysis features (set in Replit Secrets)
+
+## Running the Project
+```bash
+npm run dev       # Starts both Express server and Vite concurrently
+npm run db:push   # Push schema changes to the database
+npm run build     # Production build
+```
+
+## Database Schema
+- `users` — Registered operators (email + bcrypt password hash)
+- `persons` — Watchlist entries linked to a user
+- `detections` — Camera detection events
+- `ai_analyses` — AI-generated analysis results for detections
