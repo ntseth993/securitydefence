@@ -44,25 +44,33 @@ router.post("/", async (req: Request, res: Response) => {
     return res.status(400).json({ error: "detectionInfo is required" });
   }
 
-  const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
-  if (!OPENROUTER_API_KEY) {
+  const API_KEY = process.env.OPENROUTER_API_KEY;
+  if (!API_KEY) {
     return res.status(503).json({ error: "AI analysis is not configured. Please add an OPENROUTER_API_KEY." });
   }
+
+  const isOpenAIKey = API_KEY.startsWith("sk-");
+  const apiEndpoint = isOpenAIKey
+    ? "https://api.openai.com/v1/chat/completions"
+    : "https://openrouter.ai/api/v1/chat/completions";
+  const model = isOpenAIKey ? "gpt-4o-mini" : "google/gemini-2.0-flash-001";
 
   const type = detectionInfo?.type || "person";
   const systemPrompt = SYSTEM_PROMPTS[type] || SYSTEM_PROMPTS.person;
 
   try {
-    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    const response = await fetch(apiEndpoint, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${OPENROUTER_API_KEY}`,
+        Authorization: `Bearer ${API_KEY}`,
         "Content-Type": "application/json",
-        "HTTP-Referer": process.env.REPLIT_DEV_DOMAIN || "https://localhost",
-        "X-Title": "SentinelVision",
+        ...(isOpenAIKey ? {} : {
+          "HTTP-Referer": process.env.REPLIT_DEV_DOMAIN || "https://localhost",
+          "X-Title": "SentinelVision",
+        }),
       },
       body: JSON.stringify({
-        model: "google/gemini-2.0-flash-001",
+        model,
         messages: [
           { role: "system", content: systemPrompt },
           {
