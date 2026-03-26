@@ -235,7 +235,7 @@ const HlsPlayerHQ = ({ src, requestHD }: { src: string; requestHD: boolean }) =>
       hlsRef.current = hls;
       hls.loadSource(src);
       hls.attachMedia(video);
-      hls.on(Hls.Events.ERROR, () => setFailed(true));
+      hls.on(Hls.Events.ERROR, (_e, data) => { if (data.fatal) setFailed(true); });
       hls.on(Hls.Events.MANIFEST_PARSED, (_e, data) => {
         // Force highest quality level when HD is requested
         if (requestHD && data.levels.length > 0) {
@@ -265,8 +265,12 @@ const HlsPlayerHQ = ({ src, requestHD }: { src: string; requestHD: boolean }) =>
 
   if (failed) {
     return (
-      <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-muted p-3 text-center">
-        <p className="font-mono text-xs text-muted-foreground">Feed temporarily unavailable</p>
+      <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-black/80 p-3 text-center">
+        <div className="flex h-8 w-8 items-center justify-center rounded-full border border-destructive/40 bg-destructive/10">
+          <span className="font-mono text-xs text-destructive">!</span>
+        </div>
+        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-destructive">STREAM RESTRICTED</p>
+        <p className="font-mono text-[9px] text-muted-foreground">Geo-blocked or CDN offline</p>
       </div>
     );
   }
