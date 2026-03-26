@@ -1,6 +1,6 @@
 import { Detection } from "@/data/mockData";
 import { cn } from "@/lib/utils";
-import { AlertTriangle, CheckCircle, HelpCircle, Camera } from "lucide-react";
+import { AlertTriangle, CheckCircle, HelpCircle, Camera, Clock } from "lucide-react";
 
 interface DetectionLogProps {
   detections: Detection[];
@@ -8,60 +8,87 @@ interface DetectionLogProps {
 
 export const DetectionLog = ({ detections }: DetectionLogProps) => {
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-card">
-      <div className="border-b border-border bg-muted px-4 py-2">
-        <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Detection Log
-        </h3>
+    <div className="overflow-hidden rounded-2xl border border-border/60 bg-card/60 backdrop-blur-sm">
+      <div className="flex items-center justify-between border-b border-border/60 bg-muted/40 px-5 py-3">
+        <div className="flex items-center gap-2">
+          <Camera className="h-4 w-4 text-primary" />
+          <h3 className="text-sm font-bold text-foreground">Detection Log</h3>
+        </div>
+        <span className="rounded-full border border-border bg-muted px-3 py-1 font-mono text-[10px] text-muted-foreground uppercase tracking-wider">
+          {detections.length} events
+        </span>
       </div>
-      <div className="max-h-[400px] overflow-y-auto">
+      <div className="max-h-[500px] overflow-y-auto">
         <table className="w-full">
-          <thead className="sticky top-0 bg-muted">
-            <tr className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-              <th className="px-4 py-2 text-left">Status</th>
-              <th className="px-4 py-2 text-left">Time</th>
-              <th className="px-4 py-2 text-left">Person</th>
-              <th className="px-4 py-2 text-left">Camera</th>
-              <th className="px-4 py-2 text-left">Location</th>
-              <th className="px-4 py-2 text-right">Confidence</th>
+          <thead className="sticky top-0 bg-card/90 backdrop-blur-sm">
+            <tr className="border-b border-border/40 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+              <th className="px-5 py-3 text-left">Status</th>
+              <th className="px-5 py-3 text-left">Time</th>
+              <th className="px-5 py-3 text-left">Person</th>
+              <th className="px-5 py-3 text-left">Camera</th>
+              <th className="px-5 py-3 text-left">Location</th>
+              <th className="px-5 py-3 text-right">Confidence</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-border/30">
             {detections.map((d) => (
               <tr
                 key={d.id}
                 className={cn(
-                  "border-t border-border transition-colors hover:bg-muted/50",
-                  d.isFlagged && "bg-alert/5 hover:bg-alert/10"
+                  "transition-colors hover:bg-muted/30",
+                  d.isFlagged && "bg-destructive/5 hover:bg-destructive/10"
                 )}
               >
-                <td className="px-4 py-2.5">
+                <td className="px-5 py-3">
                   {d.isFlagged ? (
-                    <AlertTriangle className="h-4 w-4 text-alert" />
+                    <div className="flex items-center gap-1.5">
+                      <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-destructive/15">
+                        <AlertTriangle className="h-3.5 w-3.5 text-destructive" />
+                      </div>
+                      <span className="font-mono text-[9px] text-destructive uppercase font-bold">Alert</span>
+                    </div>
                   ) : d.matched ? (
-                    <CheckCircle className="h-4 w-4 text-success" />
+                    <div className="flex items-center gap-1.5">
+                      <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-primary/15">
+                        <CheckCircle className="h-3.5 w-3.5 text-primary" />
+                      </div>
+                      <span className="font-mono text-[9px] text-primary uppercase">Match</span>
+                    </div>
                   ) : (
-                    <HelpCircle className="h-4 w-4 text-muted-foreground" />
+                    <div className="flex items-center gap-1.5">
+                      <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-muted">
+                        <HelpCircle className="h-3.5 w-3.5 text-muted-foreground" />
+                      </div>
+                      <span className="font-mono text-[9px] text-muted-foreground uppercase">Unknown</span>
+                    </div>
                   )}
                 </td>
-                <td className="px-4 py-2.5 font-mono text-xs text-secondary-foreground">
-                  {new Date(d.timestamp).toLocaleTimeString()}
+                <td className="px-5 py-3">
+                  <div className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
+                    <Clock className="h-3 w-3" />
+                    {new Date(d.timestamp).toLocaleTimeString()}
+                  </div>
                 </td>
-                <td className="px-4 py-2.5">
-                  <span className={cn("text-xs font-medium", d.isFlagged ? "text-alert" : "text-foreground")}>
+                <td className="px-5 py-3">
+                  <span className={cn("text-sm font-semibold", d.isFlagged ? "text-destructive" : "text-foreground")}>
                     {d.personName || 'Unknown'}
                   </span>
                 </td>
-                <td className="px-4 py-2.5">
-                  <span className="inline-flex items-center gap-1 font-mono text-xs text-muted-foreground">
-                    <Camera className="h-3 w-3" />
-                    {d.cameraName}
-                  </span>
+                <td className="px-5 py-3">
+                  <div className="flex items-center gap-1.5">
+                    <div className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
+                    <span className="font-mono text-xs text-muted-foreground">{d.cameraName}</span>
+                  </div>
                 </td>
-                <td className="px-4 py-2.5 text-xs text-secondary-foreground">{d.cameraLocation}</td>
-                <td className="px-4 py-2.5 text-right">
+                <td className="px-5 py-3 text-xs text-muted-foreground">{d.cameraLocation}</td>
+                <td className="px-5 py-3 text-right">
                   {d.matched ? (
-                    <span className={cn("font-mono text-xs font-semibold", d.confidence >= 90 ? "text-success" : "text-warning")}>
+                    <span className={cn(
+                      "inline-block rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold",
+                      d.confidence >= 90
+                        ? "bg-primary/15 text-primary"
+                        : "bg-warning/15 text-warning"
+                    )}>
                       {d.confidence}%
                     </span>
                   ) : (

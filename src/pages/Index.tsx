@@ -9,7 +9,7 @@ import { WatchlistPanel } from "@/components/dashboard/WatchlistPanel";
 import { TrackingPanel } from "@/components/dashboard/TrackingPanel";
 import { AddCameraPanel } from "@/components/dashboard/AddCameraPanel";
 import { cameras as defaultCameras, detections, Camera } from "@/data/mockData";
-import { Camera as CameraIcon, Eye, Search, FileText, Shield, Crosshair, PlusCircle } from "lucide-react";
+import { Camera as CameraIcon, Eye, Search, FileText, Shield, Crosshair, PlusCircle, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Tab = 'cameras' | 'detections' | 'watchlist' | 'search' | 'tracking' | 'logs' | 'add-camera';
@@ -57,39 +57,45 @@ const Index = () => {
         <StatsBar />
 
         {/* Tabs */}
-        <div className="flex gap-1 rounded-lg border border-border bg-card p-1 overflow-x-auto">
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={cn(
-                "flex items-center gap-1.5 rounded-md px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-wider transition-all whitespace-nowrap",
-                activeTab === tab.id
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
-              )}
-            >
-              <tab.icon className="h-3.5 w-3.5" />
-              {tab.label}
-              {tab.id === 'detections' && flaggedDetections.length > 0 && (
-                <span className="ml-1 rounded-full bg-alert px-1.5 py-0.5 text-[9px] text-alert-foreground">
-                  {flaggedDetections.length}
-                </span>
-              )}
-              {tab.id === 'add-camera' && customCameras.length > 0 && (
-                <span className="ml-1 rounded-full bg-primary/20 px-1.5 py-0.5 text-[9px] text-primary">
-                  {customCameras.length}
-                </span>
-              )}
-            </button>
-          ))}
+        <div className="relative">
+          <div className="flex gap-1 rounded-2xl border border-border/60 bg-card/60 backdrop-blur-sm p-1.5 overflow-x-auto">
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={cn(
+                  "relative flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold uppercase tracking-wider transition-all whitespace-nowrap",
+                  activeTab === tab.id
+                    ? "bg-primary text-primary-foreground shadow-lg glow-green"
+                    : "text-muted-foreground hover:bg-muted/80 hover:text-foreground"
+                )}
+              >
+                <tab.icon className="h-3.5 w-3.5" />
+                {tab.label}
+                {tab.id === 'detections' && flaggedDetections.length > 0 && (
+                  <span className="flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-[8px] font-bold text-destructive-foreground">
+                    {flaggedDetections.length}
+                  </span>
+                )}
+                {tab.id === 'add-camera' && customCameras.length > 0 && (
+                  <span className="flex h-4 w-4 items-center justify-center rounded-full bg-primary/30 text-[8px] font-bold text-primary">
+                    {customCameras.length}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
         </div>
 
+        {/* Tab content */}
         {activeTab === 'cameras' && (
           <div>
-            <p className="mb-3 font-mono text-[10px] text-muted-foreground">
-              🔍 Click anywhere on a camera to zoom in • Click <span className="text-primary">green</span>/<span className="text-info">blue</span>/<span className="text-warning">yellow</span> boxes for AI analysis • Expand cameras for full PTZ controls
-            </p>
+            <div className="mb-4 flex items-center gap-2 rounded-xl border border-border/40 bg-muted/40 px-4 py-2.5">
+              <Info className="h-3.5 w-3.5 text-primary flex-shrink-0" />
+              <p className="font-mono text-[10px] text-muted-foreground">
+                Click anywhere on a camera to zoom in · Click <span className="text-primary font-bold">green</span>/<span className="text-info font-bold">blue</span>/<span className="text-warning font-bold">yellow</span> detection boxes for AI analysis · Expand cameras for full PTZ controls
+              </p>
+            </div>
             <CameraGrid cameras={allCameras} />
           </div>
         )}
