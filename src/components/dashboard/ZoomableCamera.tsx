@@ -142,13 +142,16 @@ export const ZoomableCamera = ({ camera, onDetectionSelect, isExpanded = false, 
   );
 };
 
-/** High-quality camera feed — supports YouTube embeds, HLS, and iframes */
+/** High-quality camera feed — supports YouTube embeds, HLS, iframes, and JPEG image feeds */
 const HighQualityFeed = ({ camera, requestHD, isPaused = false }: { camera: Camera; requestHD: boolean; isPaused?: boolean }) => {
   if (camera.status === "offline" || !camera.streamUrl) {
     return <div className="flex h-full w-full items-center justify-center font-mono text-xs text-muted-foreground">NO SIGNAL</div>;
   }
   if (isPaused) {
     return <div className="flex h-full w-full items-center justify-center bg-muted font-mono text-xs text-muted-foreground"><Pause className="mr-2 h-5 w-5" /> FEED PAUSED</div>;
+  }
+  if (camera.streamType === "image") {
+    return <RefreshingImageFeed src={camera.streamUrl} alt={camera.name} />;
   }
   if (camera.streamType === "youtube" || camera.streamType === "iframe") {
     let url = camera.streamUrl;
@@ -171,6 +174,38 @@ const HighQualityFeed = ({ camera, requestHD, isPaused = false }: { camera: Came
     return <HlsPlayerHQ src={camera.streamUrl} requestHD={requestHD} />;
   }
   return <div className="flex h-full w-full items-center justify-center font-mono text-xs text-muted-foreground">UNSUPPORTED FEED</div>;
+};
+
+/** Auto-refreshing JPEG feed for traffic cameras and CCTV image endpoints */
+const RefreshingImageFeed = ({ src, alt }: { src: string; alt: string }) => {
+  const [imgSrc, setImgSrc] = useState(`${src}?t=${Date.now()}`);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    setError(false);
+    setImgSrc(`${src}?t=${Date.now()}`);
+    const interval = setInterval(() => {
+      setImgSrc(`${src}?t=${Date.now()}`);
+    }, 8000);
+    return () => clearInterval(interval);
+  }, [src]);
+
+  if (error) {
+    return (
+      <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-muted font-mono text-xs text-muted-foreground">
+        <span>FEED UNAVAILABLE</span>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={imgSrc}
+      alt={alt}
+      className="h-full w-full object-cover"
+      onError={() => setError(true)}
+    />
+  );
 };
 
 /** HLS player that requests highest available quality when zoomed */
