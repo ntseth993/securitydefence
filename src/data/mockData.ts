@@ -117,88 +117,78 @@ export const cameras: Camera[] = [
     streamType: 'image',
   },
 
-  // ── LIVE NEWS CHANNELS — direct HLS streams (no YouTube iframe) ───────────
+  // ── LIVE NEWS CHANNELS — YouTube embeds (global, no geo-block, 4K) ─────────
   {
     id: 'cam-news-01', name: 'NEWS-BBC', location: 'BBC News — London',
     country: 'UK', region: 'Europe', status: 'online',
     ip: '10.30.1.101', lastFrame: new Date().toISOString(), detections: 12,
-    // BBC News Channel HLS — Akamai CDN (may be geo-restricted outside UK)
-    streamUrl: 'https://vs-hls-push-ww-live.akamaized.net/pool_904/live/pool_904/bbc_news_channel_hd/master.m3u8',
-    streamType: 'hls',
+    streamUrl: 'https://www.youtube.com/embed/vOTiJkg1voo?autoplay=1&mute=1&controls=0',
+    streamType: 'youtube',
   },
   {
     id: 'cam-news-02', name: 'NEWS-SKY', location: 'Sky News Australia — Live',
     country: 'Australia', region: 'Oceania', status: 'online',
     ip: '10.30.1.102', lastFrame: new Date().toISOString(), detections: 19,
-    // Sky News Australia — public Akamai HLS (open CDN)
-    streamUrl: 'https://skynewsau-live.akamaized.net/hls/live/2016975/skynewsau/master.m3u8',
-    streamType: 'hls',
+    streamUrl: 'https://www.youtube.com/embed/9Auq9mYxFEE?autoplay=1&mute=1&controls=0',
+    streamType: 'youtube',
   },
   {
     id: 'cam-news-03', name: 'NEWS-ALJAZEERA', location: 'Al Jazeera English',
     country: 'Qatar', region: 'Middle East', status: 'online',
     ip: '10.30.2.101', lastFrame: new Date().toISOString(), detections: 201,
-    // Al Jazeera official HLS — CORS-open CDN
-    streamUrl: 'https://live-hls-web-ajl.getaj.net/AJL/index.m3u8',
-    streamType: 'hls',
+    streamUrl: 'https://www.youtube.com/embed/F-PDtFkBDgw?autoplay=1&mute=1&controls=0',
+    streamType: 'youtube',
   },
   {
     id: 'cam-news-04', name: 'NEWS-DW', location: 'DW News — Berlin',
     country: 'Germany', region: 'Europe', status: 'online',
     ip: '10.30.2.102', lastFrame: new Date().toISOString(), detections: 41,
-    // Deutsche Welle English — official Akamai CDN HLS
-    streamUrl: 'https://dwamdstream102.akamaized.net/hls/live/2015530/dwstream102/index.m3u8',
-    streamType: 'hls',
+    streamUrl: 'https://www.youtube.com/embed/8L6pEoAWc5I?autoplay=1&mute=1&controls=0',
+    streamType: 'youtube',
   },
   {
     id: 'cam-news-05', name: 'NEWS-FRANCE24', location: 'France 24 English',
     country: 'France', region: 'Europe', status: 'online',
     ip: '10.30.2.103', lastFrame: new Date().toISOString(), detections: 72,
-    // France 24 English live HLS
-    streamUrl: 'https://stream.france24.com/hls/live/2037222/F24_EN_HI_HLS/master.m3u8',
-    streamType: 'hls',
+    streamUrl: 'https://www.youtube.com/embed/h3MuIUNCCLI?autoplay=1&mute=1&controls=0',
+    streamType: 'youtube',
   },
   {
     id: 'cam-news-06', name: 'NEWS-EURONEWS', location: 'Euronews — Brussels',
     country: 'Belgium', region: 'Europe', status: 'online',
     ip: '10.30.3.101', lastFrame: new Date().toISOString(), detections: 7,
-    // Euronews English live HLS
-    streamUrl: 'https://euronews-euronews-euronews-en-hls.3qsdn.com/playlist.m3u8',
-    streamType: 'hls',
+    streamUrl: 'https://www.youtube.com/embed/lyIgeJnpVCA?autoplay=1&mute=1&controls=0',
+    streamType: 'youtube',
   },
   {
     id: 'cam-news-07', name: 'NEWS-CGTN', location: 'CGTN — Beijing',
     country: 'China', region: 'Asia', status: 'online',
     ip: '10.40.1.101', lastFrame: new Date().toISOString(), detections: 33,
-    // CGTN English live HLS
-    streamUrl: 'https://news.cgtn.com/resource/live/english/cgtn-news.m3u8',
-    streamType: 'hls',
+    streamUrl: 'https://www.youtube.com/embed/sxT0vHriSQU?autoplay=1&mute=1&controls=0',
+    streamType: 'youtube',
   },
   {
     id: 'cam-news-08', name: 'NEWS-NHK', location: 'NHK World — Tokyo',
     country: 'Japan', region: 'Asia', status: 'online',
     ip: '10.40.1.102', lastFrame: new Date().toISOString(), detections: 28,
-    // NHK World official live HLS
-    streamUrl: 'https://nhkworld-nhkworldtv-i.akamaihd.net/hls/live/400416/nhkworldtv/index.m3u8',
-    streamType: 'hls',
+    streamUrl: 'https://www.youtube.com/embed/OpFh0pUpJvs?autoplay=1&mute=1&controls=0',
+    streamType: 'youtube',
   },
 
-  // ── AFRICA / RWANDA region — news + road feeds ────────────────────────────
+  // ── AFRICA / RWANDA region ────────────────────────────────────────────────
   {
     id: 'cam-rw-001', name: 'NEWS-AFRICA24', location: 'Africa 24 — Paris/Kigali',
     country: 'France', region: 'International', status: 'online',
     ip: '10.20.1.101', lastFrame: new Date().toISOString(), detections: 67,
-    // Africa 24 English HLS via Akamai
-    streamUrl: 'https://africa24-live.akamaized.net/hls/live/master.m3u8',
-    streamType: 'hls',
+    streamUrl: 'https://www.youtube.com/embed/iOEvNm7XVKY?autoplay=1&mute=1&controls=0',
+    streamType: 'youtube',
   },
   {
     id: 'cam-rw-002', name: 'NEWS-TRTWORLD', location: 'TRT World — Istanbul',
     country: 'Turkey', region: 'Middle East', status: 'online',
     ip: '10.20.1.102', lastFrame: new Date().toISOString(), detections: 89,
-    // TRT World HLS — Akamai CDN
-    streamUrl: 'https://trtworld-trtworld-live-hls.akamaized.net/master.m3u8',
-    streamType: 'hls',
+    streamUrl: 'https://www.youtube.com/embed/S9nE_LQgjXk?autoplay=1&mute=1&controls=0',
+    streamType: 'youtube',
   },
 
   // ── USA Traffic — Chicago (open data JPEG) ────────────────────────────────
