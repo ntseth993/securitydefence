@@ -14,6 +14,24 @@ const requireAuth = (req: Request, res: Response, next: Function) => {
 
 router.use(requireAuth);
 
+/** Convert Drizzle camelCase row to the snake_case shape the frontend expects */
+const toApi = (p: typeof persons.$inferSelect) => ({
+  id: p.id,
+  user_id: p.userId,
+  full_name: p.fullName,
+  national_id: p.nationalId,
+  age: p.age,
+  gender: p.gender,
+  nationality: p.nationality,
+  address: p.address,
+  criminal_record: p.criminalRecord,
+  is_flagged: p.isFlagged,
+  photo_url: p.photoUrl,
+  notes: p.notes,
+  created_at: p.createdAt,
+  updated_at: p.updatedAt,
+});
+
 router.get("/", async (req: Request, res: Response) => {
   try {
     const result = await db
@@ -21,7 +39,7 @@ router.get("/", async (req: Request, res: Response) => {
       .from(persons)
       .where(eq(persons.userId, req.session.userId!))
       .orderBy(persons.createdAt);
-    return res.json(result);
+    return res.json(result.map(toApi));
   } catch (err) {
     console.error("Get persons error:", err);
     return res.status(500).json({ error: "Failed to load watchlist" });
@@ -52,7 +70,7 @@ router.post("/", async (req: Request, res: Response) => {
         notes: notes || null,
       })
       .returning();
-    return res.json(person);
+    return res.json(toApi(person));
   } catch (err) {
     console.error("Create person error:", err);
     return res.status(500).json({ error: "Failed to add person" });
@@ -84,7 +102,7 @@ router.put("/:id", async (req: Request, res: Response) => {
     if (!person) {
       return res.status(404).json({ error: "Person not found" });
     }
-    return res.json(person);
+    return res.json(toApi(person));
   } catch (err) {
     console.error("Update person error:", err);
     return res.status(500).json({ error: "Failed to update person" });
