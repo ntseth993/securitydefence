@@ -92,7 +92,7 @@ export const ZoomableCamera = ({ camera, onDetectionSelect, isExpanded = false, 
         onMouseLeave={handleMouseUp}
       >
         <div
-          className="h-full w-full will-change-transform border-t-[10px] border-r-[10px] border-b-[10px] border-l-[10px]"
+          className="h-full w-full will-change-transform"
           style={{
             transform: `scale(${zoom}) translate(${pan.x}%, ${pan.y}%)`,
             transformOrigin: "center center",
