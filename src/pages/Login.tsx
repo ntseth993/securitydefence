@@ -1,9 +1,28 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
 import { Shield, Eye, EyeOff, Scan, Lock, Mail, Camera, Activity, Users, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { BiometricScanner } from "@/components/login/BiometricScanner";
+
+const KCC_IMAGES = [
+  {
+    url: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=1920&q=95",
+    caption: "Kigali Convention Centre — Grand Ballroom",
+  },
+  {
+    url: "https://images.unsplash.com/photo-1511578314322-379afb476865?w=1920&q=95",
+    caption: "Kigali Convention Centre — Main Arena",
+  },
+  {
+    url: "https://images.unsplash.com/photo-1573164574572-cb89e39749b4?w=1920&q=95",
+    caption: "Kigali Convention Centre — Exterior Dome",
+  },
+  {
+    url: "https://images.unsplash.com/photo-1497366216548-37526070297c?w=1920&q=95",
+    caption: "Kigali Convention Centre — Conference Halls",
+  },
+];
 
 const Login = () => {
   const [email, setEmail] = useState("");
@@ -12,8 +31,21 @@ const Login = () => {
   const [isSignUp, setIsSignUp] = useState(false);
   const [loading, setLoading] = useState(false);
   const [showBiometric, setShowBiometric] = useState(true);
+  const [slideIndex, setSlideIndex] = useState(0);
+  const [fading, setFading] = useState(false);
   const { signIn, signUp } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setFading(true);
+      setTimeout(() => {
+        setSlideIndex(i => (i + 1) % KCC_IMAGES.length);
+        setFading(false);
+      }, 600);
+    }, 4000);
+    return () => clearInterval(timer);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -30,17 +62,54 @@ const Login = () => {
 
   return (
     <div className="flex min-h-screen">
-      {/* Left Panel — Hero Image */}
+      {/* Left Panel — Hero Slideshow */}
       <div className="relative hidden lg:flex lg:w-[55%] flex-col">
-        {/* Background image */}
-        <div className="absolute inset-0">
-          <img
-            src="https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?w=1920&q=85"
-            alt="City surveillance"
-            className="h-full w-full object-cover"
-          />
+        {/* Slideshow background */}
+        <div className="absolute inset-0 overflow-hidden">
+          {KCC_IMAGES.map((img, i) => (
+            <img
+              key={img.url}
+              src={img.url}
+              alt={img.caption}
+              className="absolute inset-0 h-full w-full object-cover"
+              style={{
+                opacity: i === slideIndex ? (fading ? 0 : 1) : 0,
+                transition: "opacity 0.6s ease-in-out",
+              }}
+            />
+          ))}
           <div className="absolute inset-0 bg-gradient-to-br from-background/95 via-background/70 to-background/40" />
           <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent" />
+        </div>
+
+        {/* Slide indicators */}
+        <div className="absolute bottom-16 left-1/2 z-20 -translate-x-1/2 flex items-center gap-2">
+          {KCC_IMAGES.map((img, i) => (
+            <button
+              key={i}
+              onClick={() => { setFading(true); setTimeout(() => { setSlideIndex(i); setFading(false); }, 300); }}
+              className="group flex flex-col items-center gap-1"
+            >
+              <div
+                className="h-0.5 rounded-full transition-all duration-500"
+                style={{
+                  width: i === slideIndex ? 28 : 16,
+                  backgroundColor: i === slideIndex ? "hsl(var(--primary))" : "rgba(255,255,255,0.35)",
+                }}
+              />
+            </button>
+          ))}
+        </div>
+
+        {/* Caption */}
+        <div
+          className="absolute bottom-20 left-10 z-20 flex items-center gap-2"
+          style={{ opacity: fading ? 0 : 1, transition: "opacity 0.6s ease-in-out" }}
+        >
+          <div className="h-1 w-1 rounded-full bg-primary animate-pulse" />
+          <span className="font-mono text-[9px] uppercase tracking-widest text-white/60">
+            {KCC_IMAGES[slideIndex].caption}
+          </span>
         </div>
 
         {/* Animated grid overlay */}
