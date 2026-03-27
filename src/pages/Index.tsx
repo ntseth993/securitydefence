@@ -9,11 +9,12 @@ import { WatchlistPanel } from "@/components/dashboard/WatchlistPanel";
 import { TrackingPanel } from "@/components/dashboard/TrackingPanel";
 import { AddCameraPanel } from "@/components/dashboard/AddCameraPanel";
 import { PhoneTrackPanel } from "@/components/dashboard/PhoneTrackPanel";
+import { DeviceIntelPanel } from "@/components/dashboard/DeviceIntelPanel";
 import { cameras as defaultCameras, detections, Camera } from "@/data/mockData";
-import { Camera as CameraIcon, Eye, Search, FileText, Shield, Crosshair, PlusCircle, Info, Phone } from "lucide-react";
+import { Camera as CameraIcon, Eye, Search, FileText, Shield, Crosshair, PlusCircle, Info, Phone, Cpu } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type Tab = 'cameras' | 'detections' | 'watchlist' | 'search' | 'tracking' | 'logs' | 'add-camera' | 'phone-track';
+type Tab = 'cameras' | 'detections' | 'watchlist' | 'search' | 'tracking' | 'logs' | 'add-camera' | 'phone-track' | 'device-intel';
 
 const tabs: { id: Tab; label: string; icon: React.ElementType }[] = [
   { id: 'cameras', label: 'Cameras', icon: CameraIcon },
@@ -22,6 +23,7 @@ const tabs: { id: Tab; label: string; icon: React.ElementType }[] = [
   { id: 'watchlist', label: 'Watchlist', icon: Shield },
   { id: 'tracking', label: 'Tracking', icon: Crosshair },
   { id: 'phone-track', label: 'Phone Track', icon: Phone },
+  { id: 'device-intel', label: 'Device Intel', icon: Cpu },
   { id: 'search', label: 'Search', icon: Search },
   { id: 'logs', label: 'Logs', icon: FileText },
 ];
@@ -112,6 +114,7 @@ const Index = () => {
         {activeTab === 'watchlist' && <WatchlistPanel />}
         {activeTab === 'tracking' && <TrackingPanel />}
         {activeTab === 'phone-track' && <PhoneTrackPanel />}
+        {activeTab === 'device-intel' && <DeviceIntelPanel />}
         {activeTab === 'search' && <SearchPanel />}
         {activeTab === 'logs' && <DetectionLog detections={detections} />}
       </main>
