@@ -12,11 +12,12 @@ import { PhoneTrackPanel } from "@/components/dashboard/PhoneTrackPanel";
 import { DeviceIntelPanel } from "@/components/dashboard/DeviceIntelPanel";
 import { ImeiTrackPanel } from "@/components/dashboard/ImeiTrackPanel";
 import { ProximityScannerPanel } from "@/components/dashboard/ProximityScannerPanel";
+import { LiveMapPanel } from "@/components/dashboard/LiveMapPanel";
 import { cameras as defaultCameras, detections, Camera } from "@/data/mockData";
-import { Camera as CameraIcon, Eye, Search, FileText, Shield, Crosshair, PlusCircle, Info, Phone, Cpu, Fingerprint, ScanLine } from "lucide-react";
+import { Camera as CameraIcon, Eye, Search, FileText, Shield, Crosshair, PlusCircle, Info, Phone, Cpu, Fingerprint, ScanLine, Globe } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type Tab = 'cameras' | 'detections' | 'watchlist' | 'search' | 'tracking' | 'logs' | 'add-camera' | 'phone-track' | 'device-intel' | 'imei-track' | 'proximity';
+type Tab = 'cameras' | 'detections' | 'watchlist' | 'search' | 'tracking' | 'logs' | 'add-camera' | 'phone-track' | 'device-intel' | 'imei-track' | 'proximity' | 'live-map';
 
 const tabs: { id: Tab; label: string; icon: React.ElementType }[] = [
   { id: 'cameras', label: 'Cameras', icon: CameraIcon },
@@ -24,6 +25,7 @@ const tabs: { id: Tab; label: string; icon: React.ElementType }[] = [
   { id: 'detections', label: 'Detections', icon: Eye },
   { id: 'watchlist', label: 'Watchlist', icon: Shield },
   { id: 'tracking', label: 'Tracking', icon: Crosshair },
+  { id: 'live-map', label: 'Live Map', icon: Globe },
   { id: 'phone-track', label: 'Phone Track', icon: Phone },
   { id: 'imei-track', label: 'IMEI Track', icon: Fingerprint },
   { id: 'proximity', label: 'Proximity Scan', icon: ScanLine },
@@ -117,6 +119,7 @@ const Index = () => {
         {activeTab === 'detections' && <DetectionLog detections={detections} />}
         {activeTab === 'watchlist' && <WatchlistPanel />}
         {activeTab === 'tracking' && <TrackingPanel />}
+        {activeTab === 'live-map' && <LiveMapPanel />}
         {activeTab === 'phone-track' && <PhoneTrackPanel />}
         {activeTab === 'imei-track' && <ImeiTrackPanel />}
         {activeTab === 'proximity' && <ProximityScannerPanel />}
