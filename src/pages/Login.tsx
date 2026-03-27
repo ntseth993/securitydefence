@@ -5,22 +5,26 @@ import { Shield, Eye, EyeOff, Scan, Lock, Mail, Camera, Activity, Users, AlertTr
 import { toast } from "sonner";
 import { BiometricScanner } from "@/components/login/BiometricScanner";
 
-const KCC_IMAGES = [
+const KCC_MEDIA = [
   {
-    url: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=1920&q=95",
-    caption: "Kigali Convention Centre — Grand Ballroom",
+    type: "image" as const,
+    url: "https://i.pinimg.com/736x/98/3d/41/983d418bf26709d74f949483771be6cf.jpg",
+    caption: "Kigali Convention Centre — Exterior",
   },
   {
-    url: "https://images.unsplash.com/photo-1511578314322-379afb476865?w=1920&q=95",
-    caption: "Kigali Convention Centre — Main Arena",
+    type: "image" as const,
+    url: "https://i.pinimg.com/736x/7e/b6/a6/7eb6a6d97d0ac17d9a2e34e8365c0afe.jpg",
+    caption: "Kigali Convention Centre — Dome",
   },
   {
-    url: "https://images.unsplash.com/photo-1573164574572-cb89e39749b4?w=1920&q=95",
-    caption: "Kigali Convention Centre — Exterior Dome",
+    type: "image" as const,
+    url: "https://i.pinimg.com/1200x/0f/57/e2/0f57e2d47b1049f1d45cba921718a931.jpg",
+    caption: "Kigali Convention Centre — Interior",
   },
   {
-    url: "https://images.unsplash.com/photo-1497366216548-37526070297c?w=1920&q=95",
-    caption: "Kigali Convention Centre — Conference Halls",
+    type: "video" as const,
+    url: "https://v1.pinimg.com/videos/mc/720p/aa/f1/11/aaf111cb767d1c69be7bb0802b1f7913.mp4",
+    caption: "Kigali Convention Centre — Live View",
   },
 ];
 
@@ -40,7 +44,7 @@ const Login = () => {
     const timer = setInterval(() => {
       setFading(true);
       setTimeout(() => {
-        setSlideIndex(i => (i + 1) % KCC_IMAGES.length);
+        setSlideIndex(i => (i + 1) % KCC_MEDIA.length);
         setFading(false);
       }, 600);
     }, 4000);
@@ -66,25 +70,37 @@ const Login = () => {
       <div className="relative hidden lg:flex lg:w-[55%] flex-col">
         {/* Slideshow background */}
         <div className="absolute inset-0 overflow-hidden">
-          {KCC_IMAGES.map((img, i) => (
-            <img
-              key={img.url}
-              src={img.url}
-              alt={img.caption}
-              className="absolute inset-0 h-full w-full object-cover"
-              style={{
-                opacity: i === slideIndex ? (fading ? 0 : 1) : 0,
-                transition: "opacity 0.6s ease-in-out",
-              }}
-            />
-          ))}
+          {KCC_MEDIA.map((item, i) => {
+            const isActive = i === slideIndex;
+            const opacity = isActive ? (fading ? 0 : 1) : 0;
+            return item.type === "video" ? (
+              <video
+                key={item.url}
+                src={item.url}
+                autoPlay
+                muted
+                loop
+                playsInline
+                className="absolute inset-0 h-full w-full object-cover"
+                style={{ opacity, transition: "opacity 0.6s ease-in-out" }}
+              />
+            ) : (
+              <img
+                key={item.url}
+                src={item.url}
+                alt={item.caption}
+                className="absolute inset-0 h-full w-full object-cover"
+                style={{ opacity, transition: "opacity 0.6s ease-in-out" }}
+              />
+            );
+          })}
           <div className="absolute inset-0 bg-gradient-to-br from-background/95 via-background/70 to-background/40" />
           <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent" />
         </div>
 
         {/* Slide indicators */}
         <div className="absolute bottom-16 left-1/2 z-20 -translate-x-1/2 flex items-center gap-2">
-          {KCC_IMAGES.map((img, i) => (
+          {KCC_MEDIA.map((item, i) => (
             <button
               key={i}
               onClick={() => { setFading(true); setTimeout(() => { setSlideIndex(i); setFading(false); }, 300); }}
@@ -108,7 +124,7 @@ const Login = () => {
         >
           <div className="h-1 w-1 rounded-full bg-primary animate-pulse" />
           <span className="font-mono text-[9px] uppercase tracking-widest text-white/60">
-            {KCC_IMAGES[slideIndex].caption}
+            {KCC_MEDIA[slideIndex].caption}
           </span>
         </div>
 
