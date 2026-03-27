@@ -7,6 +7,7 @@ import authRouter from "./routes/auth.js";
 import personsRouter from "./routes/persons.js";
 import analyzeRouter from "./routes/analyze.js";
 import phoneTrackRouter from "./routes/phonetrack.js";
+import imeiTrackRouter from "./routes/imeitrack.js";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -33,6 +34,7 @@ app.use("/api/auth", authRouter);
 app.use("/api/persons", personsRouter);
 app.use("/api/analyze", analyzeRouter);
 app.use("/api/phone-track", phoneTrackRouter);
+app.use("/api/imei-track", imeiTrackRouter);
 
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok" });
