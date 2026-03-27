@@ -11,11 +11,12 @@ import { AddCameraPanel } from "@/components/dashboard/AddCameraPanel";
 import { PhoneTrackPanel } from "@/components/dashboard/PhoneTrackPanel";
 import { DeviceIntelPanel } from "@/components/dashboard/DeviceIntelPanel";
 import { ImeiTrackPanel } from "@/components/dashboard/ImeiTrackPanel";
+import { ProximityScannerPanel } from "@/components/dashboard/ProximityScannerPanel";
 import { cameras as defaultCameras, detections, Camera } from "@/data/mockData";
-import { Camera as CameraIcon, Eye, Search, FileText, Shield, Crosshair, PlusCircle, Info, Phone, Cpu, Fingerprint } from "lucide-react";
+import { Camera as CameraIcon, Eye, Search, FileText, Shield, Crosshair, PlusCircle, Info, Phone, Cpu, Fingerprint, ScanLine } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type Tab = 'cameras' | 'detections' | 'watchlist' | 'search' | 'tracking' | 'logs' | 'add-camera' | 'phone-track' | 'device-intel' | 'imei-track';
+type Tab = 'cameras' | 'detections' | 'watchlist' | 'search' | 'tracking' | 'logs' | 'add-camera' | 'phone-track' | 'device-intel' | 'imei-track' | 'proximity';
 
 const tabs: { id: Tab; label: string; icon: React.ElementType }[] = [
   { id: 'cameras', label: 'Cameras', icon: CameraIcon },
@@ -25,6 +26,7 @@ const tabs: { id: Tab; label: string; icon: React.ElementType }[] = [
   { id: 'tracking', label: 'Tracking', icon: Crosshair },
   { id: 'phone-track', label: 'Phone Track', icon: Phone },
   { id: 'imei-track', label: 'IMEI Track', icon: Fingerprint },
+  { id: 'proximity', label: 'Proximity Scan', icon: ScanLine },
   { id: 'device-intel', label: 'Device Intel', icon: Cpu },
   { id: 'search', label: 'Search', icon: Search },
   { id: 'logs', label: 'Logs', icon: FileText },
@@ -117,6 +119,7 @@ const Index = () => {
         {activeTab === 'tracking' && <TrackingPanel />}
         {activeTab === 'phone-track' && <PhoneTrackPanel />}
         {activeTab === 'imei-track' && <ImeiTrackPanel />}
+        {activeTab === 'proximity' && <ProximityScannerPanel />}
         {activeTab === 'device-intel' && <DeviceIntelPanel />}
         {activeTab === 'search' && <SearchPanel />}
         {activeTab === 'logs' && <DetectionLog detections={detections} />}
