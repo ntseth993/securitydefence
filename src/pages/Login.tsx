@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
-import { Shield, Eye, EyeOff, Scan, Lock, Mail, Camera, Activity, Users, AlertTriangle } from "lucide-react";
+import { Shield, Eye, EyeOff, Scan, Lock, Mail, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { BiometricScanner } from "@/components/login/BiometricScanner";
 
@@ -66,139 +66,53 @@ const Login = () => {
 
   return (
     <div className="flex min-h-screen">
-      {/* Left Panel — Hero Slideshow */}
-      <div className="relative hidden lg:flex lg:w-[55%] flex-col">
-        {/* Slideshow background */}
-        <div className="absolute inset-0 overflow-hidden">
-          {KCC_MEDIA.map((item, i) => {
-            const isActive = i === slideIndex;
-            const opacity = isActive ? (fading ? 0 : 1) : 0;
-            return item.type === "video" ? (
-              <video
-                key={item.url}
-                src={item.url}
-                autoPlay
-                muted
-                loop
-                playsInline
-                className="absolute inset-0 h-full w-full object-cover"
-                style={{ opacity, transition: "opacity 0.6s ease-in-out" }}
-              />
-            ) : (
-              <img
-                key={item.url}
-                src={item.url}
-                alt={item.caption}
-                className="absolute inset-0 h-full w-full object-cover"
-                style={{ opacity, transition: "opacity 0.6s ease-in-out" }}
-              />
-            );
-          })}
-          <div className="absolute inset-0 bg-gradient-to-br from-background/95 via-background/70 to-background/40" />
-          <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent" />
-        </div>
+      {/* Left Panel — Slideshow only */}
+      <div className="relative hidden lg:flex lg:w-[55%] flex-col overflow-hidden">
+        {/* Media slides */}
+        {KCC_MEDIA.map((item, i) => {
+          const isActive = i === slideIndex;
+          const opacity = isActive ? (fading ? 0 : 1) : 0;
+          return item.type === "video" ? (
+            <video
+              key={item.url}
+              src={item.url}
+              autoPlay
+              muted
+              loop
+              playsInline
+              className="absolute inset-0 h-full w-full object-cover"
+              style={{ opacity, transition: "opacity 0.6s ease-in-out" }}
+            />
+          ) : (
+            <img
+              key={item.url}
+              src={item.url}
+              alt={item.caption}
+              className="absolute inset-0 h-full w-full object-cover brightness-110"
+              style={{ opacity, transition: "opacity 0.6s ease-in-out" }}
+            />
+          );
+        })}
+
+        {/* Very subtle bottom fade so indicators are legible */}
+        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/30 to-transparent pointer-events-none" />
 
         {/* Slide indicators */}
-        <div className="absolute bottom-16 left-1/2 z-20 -translate-x-1/2 flex items-center gap-2">
-          {KCC_MEDIA.map((item, i) => (
+        <div className="absolute bottom-5 left-1/2 z-20 -translate-x-1/2 flex items-center gap-2">
+          {KCC_MEDIA.map((_, i) => (
             <button
               key={i}
               onClick={() => { setFading(true); setTimeout(() => { setSlideIndex(i); setFading(false); }, 300); }}
-              className="group flex flex-col items-center gap-1"
             >
               <div
                 className="h-0.5 rounded-full transition-all duration-500"
                 style={{
                   width: i === slideIndex ? 28 : 16,
-                  backgroundColor: i === slideIndex ? "hsl(var(--primary))" : "rgba(255,255,255,0.35)",
+                  backgroundColor: i === slideIndex ? "hsl(var(--primary))" : "rgba(255,255,255,0.45)",
                 }}
               />
             </button>
           ))}
-        </div>
-
-        {/* Caption */}
-        <div
-          className="absolute bottom-20 left-10 z-20 flex items-center gap-2"
-          style={{ opacity: fading ? 0 : 1, transition: "opacity 0.6s ease-in-out" }}
-        >
-          <div className="h-1 w-1 rounded-full bg-primary animate-pulse" />
-          <span className="font-mono text-[9px] uppercase tracking-widest text-white/60">
-            {KCC_MEDIA[slideIndex].caption}
-          </span>
-        </div>
-
-        {/* Animated grid overlay */}
-        <div className="absolute inset-0 opacity-10" style={{
-          backgroundImage: 'linear-gradient(hsl(142 72% 48% / 0.2) 1px, transparent 1px), linear-gradient(90deg, hsl(142 72% 48% / 0.2) 1px, transparent 1px)',
-          backgroundSize: '60px 60px'
-        }} />
-
-        {/* Scanline effect */}
-        <div className="scanline pointer-events-none absolute inset-0 opacity-20" />
-
-        {/* Content */}
-        <div className="relative z-10 flex flex-1 flex-col p-10">
-          {/* Logo */}
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary/40 bg-primary/15 glow-green">
-              <Shield className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <span className="text-lg font-bold tracking-widest text-foreground uppercase">SentinelVision</span>
-              <p className="font-mono text-[9px] text-primary/70 uppercase tracking-wider">AI Surveillance Platform</p>
-            </div>
-          </div>
-
-          {/* Main hero text */}
-          <div className="mt-auto mb-12">
-            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-4 py-1.5">
-              <div className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
-              <span className="font-mono text-[10px] uppercase tracking-widest text-primary">Live Monitoring Active</span>
-            </div>
-
-            <h1 className="mb-4 text-5xl font-black leading-tight text-foreground">
-              Next-Gen
-              <br />
-              <span className="text-gradient">AI Surveillance</span>
-              <br />
-              Intelligence
-            </h1>
-            <p className="max-w-md text-base text-muted-foreground leading-relaxed">
-              Real-time facial recognition, vehicle tracking, and threat assessment across your entire camera network — powered by advanced AI.
-            </p>
-
-            {/* Stats row */}
-            <div className="mt-8 grid grid-cols-3 gap-4">
-              {[
-                { icon: Camera, label: "Cameras", value: "500+", color: "text-primary" },
-                { icon: Activity, label: "Accuracy", value: "99.2%", color: "text-info" },
-                { icon: Users, label: "Profiles", value: "50K+", color: "text-warning" },
-              ].map((s) => (
-                <div key={s.label} className="glass-card rounded-xl p-4">
-                  <s.icon className={`h-5 w-5 ${s.color} mb-2`} />
-                  <p className={`text-2xl font-black ${s.color}`}>{s.value}</p>
-                  <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-wider mt-0.5">{s.label}</p>
-                </div>
-              ))}
-            </div>
-
-            {/* Feature tags */}
-            <div className="mt-6 flex flex-wrap gap-2">
-              {["Facial Recognition", "License Plate AI", "Threat Assessment", "Real-Time Alerts", "Multi-Camera"].map((tag) => (
-                <span key={tag} className="rounded-full border border-border bg-secondary/50 px-3 py-1 text-xs text-muted-foreground">
-                  {tag}
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Bottom classification bar */}
-        <div className="relative z-10 border-t border-border/30 bg-background/40 backdrop-blur-sm px-10 py-3">
-          <p className="font-mono text-[9px] text-muted-foreground/60 uppercase tracking-widest">
-            Classification: Top Secret // SCI // NOFORN — Authorized Personnel Only
-          </p>
         </div>
       </div>
 
