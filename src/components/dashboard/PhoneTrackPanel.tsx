@@ -60,11 +60,12 @@ const TRACE_STEPS = [
 ];
 
 const SAMPLE_NUMBERS = [
-  { label: "MTN Rwanda", number: "+250781234567" },
-  { label: "Airtel Rwanda", number: "+250739876543" },
-  { label: "MTN Uganda", number: "+256774567890" },
-  { label: "Lumitel Burundi", number: "+257793456789" },
-  { label: "Vodacom DRC", number: "+243812345678" },
+  { label: "US (T-Mobile)", number: "+12025551234" },
+  { label: "UK (Vodafone)", number: "+447700900123" },
+  { label: "France (Orange)", number: "+33612345678" },
+  { label: "India (Airtel)", number: "+919876543210" },
+  { label: "Rwanda (MTN)", number: "+250781234567" },
+  { label: "UAE (Etisalat)", number: "+971501234567" },
 ];
 
 const NETWORK_COLOR: Record<string, string> = {
@@ -358,7 +359,7 @@ export const PhoneTrackPanel = () => {
           <AlertTriangle className="mx-auto h-8 w-8 text-destructive mb-2" />
           <p className="font-mono text-sm font-bold text-destructive mb-1">TRACE FAILED</p>
           <p className="font-mono text-[10px] text-muted-foreground">{errorMsg}</p>
-          <p className="font-mono text-[9px] text-muted-foreground mt-2">Supported: Rwanda (+250) · Uganda (+256) · Burundi (+257) · DRC (+243)</p>
+          <p className="font-mono text-[9px] text-muted-foreground mt-2">Include the international country code, e.g. +1, +44, +250, +91</p>
         </div>
       )}
 

@@ -27,7 +27,7 @@ SentinelVision is a full-stack AI-powered surveillance management platform. It p
 │       ├── auth.ts       # /api/auth (signup, signin, signout, me)
 │       ├── persons.ts    # /api/persons (CRUD watchlist)
 │       ├── analyze.ts    # /api/analyze (AI analysis via OpenRouter, SSE streaming)
-│       └── phonetrack.ts # /api/phone-track (carrier/location lookup)
+│       └── phonetrack.ts # /api/phone-track — uses awesome-phonenumber for real worldwide carrier/country/region/timezone resolution + curated carrier-prefix DB
 ├── shared/
 │   └── schema.ts         # Drizzle schema (users, persons, detections, ai_analyses)
 ├── drizzle.config.ts     # Drizzle Kit config
