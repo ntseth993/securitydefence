@@ -156,7 +156,9 @@ const HighQualityFeed = ({ camera, requestHD, isPaused = false }: { camera: Came
   if (camera.streamType === "youtube" || camera.streamType === "iframe") {
     let url = camera.streamUrl;
     if (camera.streamType === "youtube" && !url.includes("vq=")) {
-      url += (url.includes("?") ? "&" : "?") + "vq=hd2160&hd=1&quality=2160";
+      // Only force ultra-HD when zoomed in; default to medium quality for fast grid loading
+      const quality = requestHD ? "hd2160&hd=1&quality=2160" : "medium";
+      url += (url.includes("?") ? "&" : "?") + "vq=" + quality;
     }
     return (
       <iframe
@@ -166,7 +168,7 @@ const HighQualityFeed = ({ camera, requestHD, isPaused = false }: { camera: Came
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
         allowFullScreen
         style={{ border: 0 }}
-        loading="eager"
+        loading="lazy"
       />
     );
   }

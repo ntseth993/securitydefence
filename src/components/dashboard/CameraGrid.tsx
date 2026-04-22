@@ -108,24 +108,57 @@ export const CameraGrid = ({ cameras }: CameraGridProps) => {
   );
 };
 
+// Global staggered load queue: prevents all camera feeds from initializing at once,
+// which was causing very slow grid loads. Releases one slot every 350ms.
+const loadQueue: Array<() => void> = [];
+let activeLoads = 0;
+const MAX_CONCURRENT_LOADS = 3;
+const STAGGER_MS = 350;
+
+const requestLoadSlot = (cb: () => void): (() => void) => {
+  let cancelled = false;
+  const run = () => {
+    if (cancelled) return;
+    activeLoads++;
+    cb();
+    setTimeout(() => {
+      activeLoads--;
+      const next = loadQueue.shift();
+      if (next) next();
+    }, STAGGER_MS);
+  };
+  if (activeLoads < MAX_CONCURRENT_LOADS) run();
+  else loadQueue.push(run);
+  return () => { cancelled = true; };
+};
+
 const LazyCamera = ({ camera, onDetectionSelect }: { camera: Camera; onDetectionSelect: (d: DetectedObject) => void }) => {
   const ref = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(false);
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setVisible(true); obs.disconnect(); } }, { rootMargin: '200px' });
+    const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setInView(true); obs.disconnect(); } }, { rootMargin: '0px' });
     obs.observe(el);
     return () => obs.disconnect();
   }, []);
+
+  useEffect(() => {
+    if (!inView || visible) return;
+    const cancel = requestLoadSlot(() => setVisible(true));
+    return cancel;
+  }, [inView, visible]);
 
   return (
     <div ref={ref} className="h-full w-full">
       {visible ? (
         <ZoomableCamera camera={camera} onDetectionSelect={onDetectionSelect} />
       ) : (
-        <div className="flex h-full w-full items-center justify-center bg-muted font-mono text-[10px] text-muted-foreground">Loading feed...</div>
+        <div className="flex h-full w-full items-center justify-center bg-muted font-mono text-[10px] text-muted-foreground">
+          {inView ? "Connecting feed..." : "Loading feed..."}
+        </div>
       )}
     </div>
   );
