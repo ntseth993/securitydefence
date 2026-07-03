@@ -16,21 +16,28 @@ if (!process.env.SESSION_SECRET) {
   throw new Error("SESSION_SECRET must be set. Add it to your Replit Secrets.");
 }
 
-// Build an exact-match set of trusted origins. Credentials are enabled, so
-// we must never reflect arbitrary origins — only explicitly listed ones.
+// Trusted origins: the configured FRONTEND_URL and the Replit dev domain.
+// The Replit preview sends requests with a port in the origin (e.g. :5000),
+// so we match by hostname prefix rather than exact string to handle that.
+const devDomain = process.env.REPLIT_DEV_DOMAIN ?? "";
 const allowedOriginsSet = new Set<string>(
-  [
-    process.env.FRONTEND_URL,
-    process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : undefined,
-  ].filter(Boolean) as string[]
+  [process.env.FRONTEND_URL].filter(Boolean) as string[]
 );
+
+function isOriginAllowed(origin: string): boolean {
+  if (allowedOriginsSet.has(origin)) return true;
+  // Allow the specific Replit dev domain on any port (Vite preview sends :5000)
+  if (devDomain && (origin === `https://${devDomain}` || origin.startsWith(`https://${devDomain}:`))) {
+    return true;
+  }
+  return false;
+}
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Requests with no Origin header (same-server, curl) are always allowed.
-      // Browser requests must come from an explicitly listed origin.
-      if (!origin || allowedOriginsSet.has(origin)) {
+      // No Origin header = server-to-server or same-origin request — always allowed.
+      if (!origin || isOriginAllowed(origin)) {
         callback(null, true);
       } else {
         callback(new Error(`CORS: origin ${origin} not allowed`));
