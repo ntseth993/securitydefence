@@ -49,7 +49,8 @@ router.post("/", async (req: Request, res: Response) => {
     return res.status(503).json({ error: "AI analysis is not configured. Please add an OPENROUTER_API_KEY." });
   }
 
-  const isOpenAIKey = API_KEY.startsWith("sk-");
+  // OpenRouter keys start with "sk-or-"; plain OpenAI keys start with "sk-" but not "sk-or-"
+  const isOpenAIKey = API_KEY.startsWith("sk-") && !API_KEY.startsWith("sk-or-");
   const apiEndpoint = isOpenAIKey
     ? "https://api.openai.com/v1/chat/completions"
     : "https://openrouter.ai/api/v1/chat/completions";
