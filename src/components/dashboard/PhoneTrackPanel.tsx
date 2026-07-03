@@ -3,9 +3,8 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import {
   Smartphone, Search, MapPin, AlertTriangle,
-  Clock, Phone, X, Loader2, Globe, Battery, Wifi,
-  Navigation, MessageSquare, PhoneCall, PhoneIncoming, PhoneMissed,
-  Crosshair, Activity, ShieldAlert, Copy, History, Radar,
+  Phone, X, Loader2, Globe, Wifi,
+  Navigation, Crosshair, ShieldAlert, Copy, History, Radar,
   LocateFixed, Info
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -26,37 +25,17 @@ interface PhoneLookupResult {
   country: string;
   lat: number;
   lng: number;
-  towerId: string;
-  signalStrength: number;
-  imei: string;
   localNumber: string;
   resolvedAt: string;
 }
 
-interface SimCall {
-  type: "outgoing" | "incoming" | "missed";
-  number: string;
-  duration: string;
-  time: string;
-}
-
-interface SimSms {
-  direction: "sent" | "received";
-  preview: string;
-  time: string;
-}
-
 const TRACE_STEPS = [
   "Querying carrier HLR gateway...",
-  "Resolving MSISDN to IMSI...",
   "Identifying network operator...",
-  "Locating serving cell tower...",
-  "Triangulating cell coordinates...",
-  "Resolving geographic area...",
-  "Cross-referencing intelligence DB...",
-  "Scanning call records...",
-  "Extracting device fingerprint...",
-  "Generating surveillance report...",
+  "Resolving geographic country...",
+  "Looking up carrier prefix table...",
+  "Resolving phone number validity...",
+  "Generating location estimate...",
 ];
 
 const SAMPLE_NUMBERS = [
@@ -81,12 +60,6 @@ const NETWORK_COLOR: Record<string, string> = {
   Unknown: "text-muted-foreground",
 };
 
-const DEVICE_MODELS = [
-  "Samsung Galaxy A54", "Tecno Camon 20", "iPhone 13",
-  "Infinix Hot 30", "Samsung Galaxy S23", "Xiaomi Redmi Note 12",
-  "Nokia G60", "Oppo A78", "Tecno Spark 20",
-];
-
 function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const R = 6371;
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
@@ -99,38 +72,6 @@ function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): nu
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-function generateCallLog(): SimCall[] {
-  const numbers = ["+25078****321", "+25673****099", "+25779****441", "+24381****888", "+25670****210"];
-  const types: SimCall["type"][] = ["outgoing", "incoming", "missed", "incoming", "outgoing"];
-  const now = new Date();
-  return types.map((type, i) => ({
-    type,
-    number: numbers[i],
-    duration: type === "missed" ? "—" : `${Math.floor(Math.random() * 8 + 1)}m ${Math.floor(Math.random() * 59)}s`,
-    time: new Date(now.getTime() - (i + 1) * 47 * 60000).toLocaleTimeString("en-US", { hour12: false, hour: "2-digit", minute: "2-digit" }),
-  }));
-}
-
-function generateSmsLog(): SimSms[] {
-  return [
-    { direction: "received", preview: "Your OTP code is 4821. Valid for 5 min.", time: "13:42" },
-    { direction: "sent", preview: "Niko njiani, nitafika saa mbili.", time: "12:18" },
-    { direction: "received", preview: "Balance: RWF 4,500. Data: 1.2GB remaining.", time: "11:55" },
-    { direction: "sent", preview: "Ok, confirmed. See you there.", time: "10:30" },
-    { direction: "received", preview: "ALERT: New login detected on your account.", time: "09:17" },
-  ];
-}
-
-function generateMovementHistory(baseLat: number, baseLng: number, count = 4) {
-  const now = Date.now();
-  return Array.from({ length: count }, (_, i) => ({
-    lat: baseLat + (Math.random() - 0.5) * 0.04,
-    lng: baseLng + (Math.random() - 0.5) * 0.04,
-    time: new Date(now - (count - i) * 18 * 60000).toLocaleTimeString("en-US", { hour12: false, hour: "2-digit", minute: "2-digit" }),
-    speed: Math.floor(Math.random() * 60),
-  }));
-}
-
 export const PhoneTrackPanel = () => {
   const [phoneInput, setPhoneInput] = useState("");
   const [phase, setPhase] = useState<TracePhase>("idle");
@@ -138,25 +79,10 @@ export const PhoneTrackPanel = () => {
   const [result, setResult] = useState<PhoneLookupResult | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
   const [history, setHistory] = useState<string[]>([]);
-  const [activeTab, setActiveTab] = useState<"intel" | "calls" | "sms" | "map">("intel");
-  const [callLog] = useState<SimCall[]>(() => generateCallLog());
-  const [smsLog] = useState<SimSms[]>(() => generateSmsLog());
-  const [battery] = useState(() => Math.floor(Math.random() * 80 + 10));
-  const [deviceModel] = useState(() => DEVICE_MODELS[Math.floor(Math.random() * DEVICE_MODELS.length)]);
-  const [movementHistory, setMovementHistory] = useState<ReturnType<typeof generateMovementHistory>>([]);
-  const [liveSignal, setLiveSignal] = useState(0);
+  const [activeTab, setActiveTab] = useState<"intel" | "map">("intel");
   const [copied, setCopied] = useState(false);
 
   const { status: geoStatus, location: visitorLoc, request: requestGeo } = useGeolocation(true);
-
-  useEffect(() => {
-    if (result) {
-      const interval = setInterval(() => {
-        setLiveSignal(result.signalStrength + Math.floor((Math.random() - 0.5) * 10));
-      }, 2000);
-      return () => clearInterval(interval);
-    }
-  }, [result]);
 
   const handleTrace = async () => {
     if (!phoneInput.trim()) return;
@@ -198,8 +124,6 @@ export const PhoneTrackPanel = () => {
 
     const data: PhoneLookupResult = await response.json();
     setResult(data);
-    setMovementHistory(generateMovementHistory(data.lat, data.lng));
-    setLiveSignal(data.signalStrength);
     setHistory(prev => [phoneInput.trim(), ...prev.filter(n => n !== phoneInput.trim())].slice(0, 8));
     setPhase("found");
   };
@@ -215,7 +139,7 @@ export const PhoneTrackPanel = () => {
   const copyResult = () => {
     if (!result) return;
     navigator.clipboard.writeText(
-      `Phone: ${result.phoneNumber}\nCarrier: ${result.carrier}\nLocation: ${result.city}, ${result.region}, ${result.country}\nCoords: ${result.lat.toFixed(5)}, ${result.lng.toFixed(5)}\nTower: ${result.towerId}\nIMEI: ${result.imei}`
+      `Phone: ${result.phoneNumber}\nCarrier: ${result.carrier}\nCountry: ${result.flag} ${result.country}\nLocation estimate: ${result.city}, ${result.region}\nCoords: ${result.lat.toFixed(5)}°, ${result.lng.toFixed(5)}° (country-level estimate)\nResolved: ${result.resolvedAt}`
     );
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -226,7 +150,6 @@ export const PhoneTrackPanel = () => {
     : null;
 
   const netColor = result ? (NETWORK_COLOR[result.network] || "text-info") : "text-info";
-  const signalDisplay = liveSignal || result?.signalStrength || 0;
 
   return (
     <div className="space-y-4">
@@ -370,7 +293,7 @@ export const PhoneTrackPanel = () => {
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-success/30 bg-success/8 px-4 py-3">
             <div className="flex items-center gap-2">
               <div className="h-2.5 w-2.5 rounded-full bg-success animate-pulse" />
-              <span className="font-mono text-[10px] font-bold text-success uppercase tracking-wider">Target Located</span>
+              <span className="font-mono text-[10px] font-bold text-success uppercase tracking-wider">Number Resolved</span>
             </div>
             <span className="font-mono text-[10px] text-foreground">{result.phoneNumber}</span>
             <span className={cn("font-mono text-[10px] font-bold", netColor)}>{result.carrier}</span>
@@ -392,9 +315,7 @@ export const PhoneTrackPanel = () => {
           <div className="flex gap-1 rounded-xl border border-border/50 bg-card/50 p-1">
             {([
               { id: "intel", label: "Intel", icon: ShieldAlert },
-              { id: "map", label: "Live Map", icon: MapPin },
-              { id: "calls", label: "Call Log", icon: PhoneCall },
-              { id: "sms", label: "Intercept", icon: MessageSquare },
+              { id: "map", label: "Map", icon: MapPin },
             ] as const).map(t => (
               <button key={t.id} onClick={() => setActiveTab(t.id)}
                 className={cn("flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-wider transition-all",
@@ -408,50 +329,35 @@ export const PhoneTrackPanel = () => {
           {activeTab === "intel" && (
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
               <div className="space-y-3">
-                <SectionCard title="Device Profile" icon={Smartphone}>
-                  <InfoRow label="Model" value={deviceModel} />
-                  <InfoRow label="IMEI" value={result.imei} mono />
-                  <InfoRow label="OS" value={Math.random() > 0.5 ? "Android 13" : "Android 12"} />
-                  <div className="flex items-center justify-between py-0.5">
-                    <span className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">Battery</span>
-                    <div className="flex items-center gap-2">
-                      <div className="h-2 w-20 rounded-full bg-muted overflow-hidden">
-                        <div className="h-full rounded-full bg-success transition-all" style={{ width: `${battery}%` }} />
-                      </div>
-                      <Battery className="h-3 w-3 text-success" />
-                      <span className="font-mono text-[10px] text-foreground">{battery}%</span>
-                    </div>
-                  </div>
-                  <InfoRow label="Last seen" value={new Date(result.resolvedAt).toLocaleTimeString("en-US", { hour12: false })} />
-                </SectionCard>
-
-                <SectionCard title="Network" icon={Wifi}>
+                <SectionCard title="Carrier & Network" icon={Wifi}>
                   <InfoRow label="Carrier" value={result.carrier} valueClass={netColor} />
                   <InfoRow label="Network" value={result.network} valueClass={netColor} />
                   <InfoRow label="Technology" value={result.technology} />
-                  <div className="flex items-center justify-between py-0.5">
-                    <span className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">Signal</span>
-                    <div className="flex items-center gap-2">
-                      <div className="flex gap-0.5 items-end h-4">
-                        {[25, 50, 75, 90, 100].map((threshold, i) => (
-                          <div key={i} className={cn("w-1.5 rounded-sm transition-all", signalDisplay >= threshold ? "bg-success" : "bg-muted")}
-                            style={{ height: `${(i + 1) * 20}%` }} />
-                        ))}
-                      </div>
-                      <span className="font-mono text-[10px] text-success">{signalDisplay}%</span>
-                    </div>
-                  </div>
-                  <InfoRow label="Tower ID" value={result.towerId} mono />
+                  <InfoRow label="Country Code" value={result.countryCode} mono />
+                  <InfoRow label="Local Number" value={result.localNumber} mono />
+                </SectionCard>
+
+                <SectionCard title="Phone Number" icon={Phone}>
+                  <InfoRow label="E.164 Format" value={result.phoneNumber} mono />
+                  <InfoRow label="Country" value={`${result.flag} ${result.countryName}`} />
+                  <InfoRow label="Type" value={result.network} />
+                  <InfoRow label="Resolved At" value={new Date(result.resolvedAt).toLocaleTimeString("en-US", { hour12: false })} />
                 </SectionCard>
               </div>
 
               <div className="space-y-3">
-                <SectionCard title="GPS Location" icon={MapPin}>
-                  <InfoRow label="City" value={result.city} />
+                <SectionCard title="Location Estimate" icon={MapPin}>
+                  <div className="mb-2 rounded-lg border border-warning/30 bg-warning/8 px-3 py-2 flex items-start gap-2">
+                    <Info className="h-3 w-3 text-warning shrink-0 mt-0.5" />
+                    <p className="font-mono text-[9px] text-warning leading-relaxed">
+                      Country-level estimate only. No real-time cell tower data is available without carrier API access.
+                    </p>
+                  </div>
+                  <InfoRow label="Estimate" value={result.city} />
                   <InfoRow label="Region" value={result.region} />
                   <InfoRow label="Country" value={`${result.flag} ${result.country}`} />
-                  <InfoRow label="Latitude" value={`${result.lat.toFixed(6)}°`} mono />
-                  <InfoRow label="Longitude" value={`${result.lng.toFixed(6)}°`} mono />
+                  <InfoRow label="Latitude" value={`${result.lat.toFixed(4)}°`} mono />
+                  <InfoRow label="Longitude" value={`${result.lng.toFixed(4)}°`} mono />
                   {distanceKm !== null && (
                     <div className="mt-1 rounded-lg border border-info/30 bg-info/8 px-3 py-2 flex items-center gap-2">
                       <Navigation className="h-3.5 w-3.5 text-info shrink-0" />
@@ -464,42 +370,9 @@ export const PhoneTrackPanel = () => {
                     </div>
                   )}
                 </SectionCard>
-
-                <SectionCard title="Movement History" icon={Activity}>
-                  <div className="space-y-1.5">
-                    {movementHistory.map((m, i) => (
-                      <div key={i} className="flex items-center justify-between rounded bg-muted/40 px-2 py-1.5">
-                        <div className="flex items-center gap-2">
-                          <div className={cn("h-1.5 w-1.5 rounded-full", i === movementHistory.length - 1 ? "bg-destructive animate-pulse" : "bg-muted-foreground")} />
-                          <span className="font-mono text-[9px] text-muted-foreground">{m.time}</span>
-                        </div>
-                        <span className="font-mono text-[9px] text-foreground">{m.lat.toFixed(4)}°, {m.lng.toFixed(4)}°</span>
-                        <span className="font-mono text-[9px] text-info">{m.speed} km/h</span>
-                      </div>
-                    ))}
-                    <div className="flex items-center gap-2 pt-1">
-                      <div className="h-1.5 w-1.5 rounded-full bg-destructive animate-pulse" />
-                      <span className="font-mono text-[9px] font-bold text-destructive">CURRENT — {result.lat.toFixed(4)}°, {result.lng.toFixed(4)}°</span>
-                    </div>
-                  </div>
-                </SectionCard>
               </div>
 
               <div className="space-y-3">
-                <SectionCard title="Threat Assessment" icon={ShieldAlert}>
-                  <div className="flex items-center gap-3 rounded-lg border border-warning/30 bg-warning/8 px-3 py-2.5">
-                    <AlertTriangle className="h-4 w-4 text-warning shrink-0" />
-                    <div>
-                      <p className="font-mono text-[9px] text-muted-foreground">Risk Level</p>
-                      <p className="font-mono text-[11px] font-bold text-warning">MEDIUM — MONITOR</p>
-                    </div>
-                  </div>
-                  <InfoRow label="Watchlist" value="Not flagged" valueClass="text-success" />
-                  <InfoRow label="Warrant" value="None" valueClass="text-success" />
-                  <InfoRow label="Known aliases" value="2 records" />
-                  <InfoRow label="Cross-border" value="Rwanda ↔ Uganda" />
-                </SectionCard>
-
                 {visitorLoc && (
                   <SectionCard title="Your Location" icon={Crosshair}>
                     <div className="rounded-lg border border-primary/30 bg-primary/8 px-3 py-2 mb-2">
@@ -518,11 +391,19 @@ export const PhoneTrackPanel = () => {
                   </SectionCard>
                 )}
 
-                <SectionCard title="Trace Info" icon={Globe}>
-                  <InfoRow label="Method" value="HLR Lookup + Cell-ID" />
-                  <InfoRow label="Resolved" value={new Date(result.resolvedAt).toLocaleTimeString("en-US", { hour12: false })} />
-                  <InfoRow label="Accuracy" value="±3 km radius" />
-                  <InfoRow label="Data source" value="Live carrier query" />
+                <SectionCard title="Data Sources" icon={Globe}>
+                  <InfoRow label="Carrier lookup" value="awesome-phonenumber" valueClass="text-success" />
+                  <InfoRow label="Country prefix" value="ITU E.164 database" valueClass="text-success" />
+                  <InfoRow label="Location" value="Country capital estimate" valueClass="text-warning" />
+                  <InfoRow label="Cell tower" value="Not available" valueClass="text-muted-foreground" />
+                  <InfoRow label="Call records" value="Not available" valueClass="text-muted-foreground" />
+                  <InfoRow label="SMS content" value="Not available" valueClass="text-muted-foreground" />
+                  <div className="mt-2 flex items-start gap-2 rounded-lg border border-border/50 bg-muted/30 px-2 py-2">
+                    <Info className="h-3 w-3 text-muted-foreground shrink-0 mt-0.5" />
+                    <p className="font-mono text-[9px] text-muted-foreground leading-relaxed">
+                      Real-time cell-tower triangulation, call records, and SMS content require carrier-level API access not available here.
+                    </p>
+                  </div>
                 </SectionCard>
               </div>
             </div>
@@ -530,69 +411,13 @@ export const PhoneTrackPanel = () => {
 
           {/* MAP TAB */}
           {activeTab === "map" && (
-            <div className="rounded-2xl border border-border/50 overflow-hidden" style={{ height: 520 }}>
-              <PhoneTrackMap result={result} visitorLoc={visitorLoc} movementHistory={movementHistory} />
-            </div>
-          )}
-
-          {/* CALLS TAB */}
-          {activeTab === "calls" && (
-            <div className="rounded-2xl border border-border/50 bg-card/60 overflow-hidden">
-              <div className="flex items-center gap-3 border-b border-border/60 px-4 py-3">
-                <PhoneCall className="h-4 w-4 text-info" />
-                <span className="font-mono text-[10px] font-bold uppercase tracking-wider">Call Records — {result.phoneNumber}</span>
-                <span className="ml-auto font-mono text-[9px] text-muted-foreground">{callLog.length} records intercepted</span>
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 rounded-lg border border-warning/30 bg-warning/8 px-3 py-2">
+                <Info className="h-3 w-3 text-warning shrink-0" />
+                <p className="font-mono text-[9px] text-warning">Pin shows country-level location estimate (capital city area), not real-time cell tower position.</p>
               </div>
-              <div className="divide-y divide-border/30">
-                {callLog.map((call, i) => {
-                  const Icon = call.type === "outgoing" ? PhoneCall : call.type === "incoming" ? PhoneIncoming : PhoneMissed;
-                  const color = call.type === "outgoing" ? "text-info" : call.type === "incoming" ? "text-success" : "text-destructive";
-                  return (
-                    <div key={i} className="flex items-center gap-4 px-4 py-3 hover:bg-muted/20 transition-colors">
-                      <Icon className={cn("h-4 w-4 shrink-0", color)} />
-                      <div className="flex-1">
-                        <p className="font-mono text-[10px] font-bold text-foreground">{call.number}</p>
-                        <p className={cn("font-mono text-[9px] uppercase", color)}>{call.type}</p>
-                      </div>
-                      <span className="font-mono text-[10px] text-muted-foreground">{call.duration}</span>
-                      <span className="font-mono text-[9px] text-muted-foreground">{call.time}</span>
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="border-t border-border/30 px-4 py-2.5 flex items-center gap-2">
-                <Info className="h-3 w-3 text-muted-foreground" />
-                <span className="font-mono text-[9px] text-muted-foreground">Simulated call data based on carrier profile. For demonstration purposes only.</span>
-              </div>
-            </div>
-          )}
-
-          {/* SMS TAB */}
-          {activeTab === "sms" && (
-            <div className="rounded-2xl border border-border/50 bg-card/60 overflow-hidden">
-              <div className="flex items-center gap-3 border-b border-border/60 px-4 py-3">
-                <MessageSquare className="h-4 w-4 text-warning" />
-                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-warning">SMS Intercept — {result.phoneNumber}</span>
-                <span className="ml-auto font-mono text-[9px] text-muted-foreground">{smsLog.length} messages</span>
-              </div>
-              <div className="divide-y divide-border/30">
-                {smsLog.map((sms, i) => (
-                  <div key={i} className={cn("px-4 py-3 hover:bg-muted/20 transition-colors",
-                    sms.direction === "received" ? "border-l-2 border-info/40" : "border-l-2 border-success/40")}>
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className={cn("font-mono text-[8px] font-bold uppercase px-1.5 py-0.5 rounded",
-                        sms.direction === "received" ? "bg-info/20 text-info" : "bg-success/20 text-success")}>
-                        {sms.direction === "received" ? "Received" : "Sent"}
-                      </span>
-                      <span className="font-mono text-[9px] text-muted-foreground">{sms.time}</span>
-                    </div>
-                    <p className="font-mono text-[10px] text-foreground">{sms.preview}</p>
-                  </div>
-                ))}
-              </div>
-              <div className="border-t border-border/30 px-4 py-2.5 flex items-center gap-2">
-                <Info className="h-3 w-3 text-muted-foreground" />
-                <span className="font-mono text-[9px] text-muted-foreground">Simulated SMS intercept data. For demonstration purposes only.</span>
+              <div className="rounded-2xl border border-border/50 overflow-hidden" style={{ height: 500 }}>
+                <PhoneTrackMap result={result} visitorLoc={visitorLoc} />
               </div>
             </div>
           )}
@@ -606,16 +431,21 @@ export const PhoneTrackPanel = () => {
             <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-info/20 bg-info/8">
               <Radar className="h-8 w-8 text-info/50" />
             </div>
-            <p className="font-bold text-foreground text-lg">Advanced Phone Tracker</p>
+            <p className="font-bold text-foreground text-lg">Phone Number Tracker</p>
             <p className="max-w-md text-sm text-muted-foreground leading-relaxed">
-              Enter a phone number from <strong className="text-foreground">Rwanda, Uganda, Burundi, or DRC</strong> to
-              identify the carrier, locate the cell tower, view call records, SMS intercepts, movement history and calculate
-              distance from your real position.
+              Enter any phone number with its international country code to identify the carrier,
+              network type, and get a country-level location estimate.
             </p>
-            <div className="mt-2 flex flex-wrap justify-center gap-2">
-              {["🇷🇼 +250 — Rwanda", "🇺🇬 +256 — Uganda", "🇧🇮 +257 — Burundi", "🇨🇩 +243 — DRC"].map(c => (
-                <span key={c} className="rounded-full border border-border bg-muted px-3 py-1.5 font-mono text-[10px] text-muted-foreground">{c}</span>
-              ))}
+            <div className="mt-1 max-w-sm rounded-xl border border-border/50 bg-muted/30 px-4 py-3 text-left">
+              <p className="font-mono text-[9px] text-muted-foreground uppercase tracking-wider mb-2">What this provides</p>
+              <div className="space-y-1">
+                <p className="font-mono text-[10px] text-success">✓ Carrier identification</p>
+                <p className="font-mono text-[10px] text-success">✓ Network type (mobile, fixed, VoIP)</p>
+                <p className="font-mono text-[10px] text-success">✓ Country of registration</p>
+                <p className="font-mono text-[10px] text-warning">~ Country-level location estimate</p>
+                <p className="font-mono text-[10px] text-muted-foreground">✗ Real-time cell tower position</p>
+                <p className="font-mono text-[10px] text-muted-foreground">✗ Call records or SMS content</p>
+              </div>
             </div>
             {geoStatus === "granted" && visitorLoc && (
               <div className="mt-2 flex items-center gap-2 rounded-full border border-success/30 bg-success/8 px-4 py-1.5">
@@ -654,11 +484,10 @@ function InfoRow({ label, value, mono = false, valueClass = "text-foreground" }:
 }
 
 function PhoneTrackMap({
-  result, visitorLoc, movementHistory,
+  result, visitorLoc,
 }: {
   result: PhoneLookupResult;
   visitorLoc: { lat: number; lng: number; accuracy: number } | null;
-  movementHistory: { lat: number; lng: number; time: string; speed: number }[];
 }) {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
@@ -675,23 +504,12 @@ function PhoneTrackMap({
 
     const bounds: L.LatLng[] = [];
 
-    // Movement trail
-    const historyCoords = [...movementHistory.map(m => [m.lat, m.lng] as [number, number]), [result.lat, result.lng] as [number, number]];
-    if (historyCoords.length > 1) {
-      L.polyline(historyCoords, { color: "#0ea5e9", weight: 2, dashArray: "6 4", opacity: 0.6 }).addTo(map);
-    }
-
-    movementHistory.forEach(m => {
-      L.circleMarker([m.lat, m.lng], { radius: 5, fillColor: "#0ea5e9", color: "#0ea5e9", weight: 2, opacity: 1, fillOpacity: 0.5 })
-        .bindPopup(`<div style="font-family:monospace;font-size:10px"><b>${m.time}</b><br>${m.speed} km/h</div>`)
-        .addTo(map);
-      bounds.push(L.latLng(m.lat, m.lng));
-    });
-
+    // Target marker — country-level estimate
     L.circleMarker([result.lat, result.lng], { radius: 12, fillColor: "#ef4444", color: "#ef4444", weight: 3, opacity: 1, fillOpacity: 0.7 })
-      .bindPopup(`<div style="font-family:monospace;font-size:11px;min-width:200px"><b style="color:#ef4444">● TARGET — CURRENT</b><br>${result.phoneNumber}<br>${result.carrier}<br>${result.city}, ${result.country}<br><small>Tower: ${result.towerId}</small></div>`)
+      .bindPopup(`<div style="font-family:monospace;font-size:11px;min-width:200px"><b style="color:#ef4444">● COUNTRY ESTIMATE</b><br>${result.phoneNumber}<br>${result.carrier}<br>${result.city}, ${result.country}<br><small style="color:#888">Country-level estimate — not real-time position</small></div>`)
       .addTo(map);
-    L.circleMarker([result.lat, result.lng], { radius: 22, fillColor: "transparent", color: "#ef4444", weight: 1, opacity: 0.3 }).addTo(map);
+    // Uncertainty ring
+    L.circleMarker([result.lat, result.lng], { radius: 32, fillColor: "transparent", color: "#ef4444", weight: 1, opacity: 0.2 }).addTo(map);
     bounds.push(L.latLng(result.lat, result.lng));
 
     if (visitorLoc) {
@@ -706,11 +524,11 @@ function PhoneTrackMap({
     }
 
     if (bounds.length > 0) {
-      map.fitBounds(L.latLngBounds(bounds), { padding: [40, 40], maxZoom: 13 });
+      map.fitBounds(L.latLngBounds(bounds), { padding: [40, 40], maxZoom: 8 });
     }
 
     return () => { if (mapInstanceRef.current) { mapInstanceRef.current.remove(); mapInstanceRef.current = null; } };
-  }, [result, visitorLoc, movementHistory]);
+  }, [result, visitorLoc]);
 
   return (
     <div className="relative h-full w-full">
@@ -718,7 +536,7 @@ function PhoneTrackMap({
       <div className="absolute top-3 left-3 z-[1000] space-y-1.5">
         <div className="flex items-center gap-2 rounded-lg bg-background/90 border border-destructive/40 px-3 py-1.5">
           <div className="h-2 w-2 rounded-full bg-destructive animate-pulse" />
-          <span className="font-mono text-[9px] font-bold text-destructive">TARGET — LIVE</span>
+          <span className="font-mono text-[9px] font-bold text-destructive">COUNTRY ESTIMATE</span>
         </div>
         {visitorLoc && (
           <div className="flex items-center gap-2 rounded-lg bg-background/90 border border-success/40 px-3 py-1.5">
@@ -726,11 +544,6 @@ function PhoneTrackMap({
             <span className="font-mono text-[9px] font-bold text-success">YOUR LOCATION</span>
           </div>
         )}
-      </div>
-      <div className="absolute bottom-3 left-3 z-[1000] rounded-lg bg-background/90 border border-border px-3 py-2 space-y-0.5">
-        <div className="flex items-center gap-2"><div className="h-1.5 w-1.5 rounded-full bg-destructive" /><span className="font-mono text-[8px] text-muted-foreground">Current location</span></div>
-        <div className="flex items-center gap-2"><div className="h-1.5 w-1.5 rounded-full bg-info" /><span className="font-mono text-[8px] text-muted-foreground">Movement trail</span></div>
-        {visitorLoc && <div className="flex items-center gap-2"><div className="h-1.5 w-1.5 rounded-full bg-success" /><span className="font-mono text-[8px] text-muted-foreground">Your position</span></div>}
       </div>
     </div>
   );

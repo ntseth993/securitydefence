@@ -1,11 +1,9 @@
 import { useState, useRef, useEffect } from "react";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
 import {
   Smartphone, Search, X, Loader2, AlertTriangle, ShieldAlert,
-  Shield, MapPin, Cpu, Radio, Globe, CheckCircle2, XCircle,
-  Copy, History, Fingerprint, Zap, Activity, Info, Clock,
-  Wifi, Network, Tag
+  Shield, Cpu, Radio, CheckCircle2, XCircle,
+  Copy, History, Fingerprint, Activity, Info, Clock,
+  Wifi, Tag
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -28,17 +26,9 @@ interface ImeiReport {
   bands: string[];
   os: string;
   category: string;
-  imsi: string;
-  imsiMcc: string;
-  imsiMnc: string;
   estimatedAge: string;
-  blacklisted: boolean;
-  stolen: boolean;
-  lastSeen: { lat: number; lng: number; city: string; time: string }[];
-  primaryLat: number;
-  primaryLng: number;
-  primaryCity: string;
-  networkBindings: { carrier: string; country: string; status: string; since: string }[];
+  blacklisted: null;
+  stolen: null;
   resolvedAt: string;
 }
 
@@ -47,10 +37,8 @@ const SCAN_STEPS = [
   "Running Luhn checksum validation...",
   "Querying TAC database...",
   "Resolving manufacturer & model...",
-  "Cross-referencing GSMA registry...",
-  "Checking stolen/blacklist databases...",
-  "Locating last known network binding...",
-  "Generating intelligence report...",
+  "Looking up radio band configuration...",
+  "Generating device report...",
 ];
 
 const SAMPLE_IMEIG = [
@@ -61,13 +49,6 @@ const SAMPLE_IMEIG = [
   { label: "Nokia G60", imei: "354451060000004" },
 ];
 
-function formatImei(raw: string): string {
-  const d = raw.replace(/\D/g, "").slice(0, 15);
-  return d.replace(/(\d{2})(\d{6})(\d{6})(\d{0,1})/, (_, a, b, c, d) =>
-    [a, b, c, d].filter(Boolean).join("-")
-  );
-}
-
 export const ImeiTrackPanel = () => {
   const [input, setInput] = useState("");
   const [phase, setPhase] = useState<Phase>("idle");
@@ -75,7 +56,7 @@ export const ImeiTrackPanel = () => {
   const [report, setReport] = useState<ImeiReport | null>(null);
   const [error, setError] = useState("");
   const [history, setHistory] = useState<string[]>([]);
-  const [activeTab, setActiveTab] = useState<"device" | "network" | "locations" | "intelligence">("device");
+  const [activeTab, setActiveTab] = useState<"device" | "intelligence">("device");
   const [copied, setCopied] = useState(false);
 
   const handleScan = async () => {
@@ -120,17 +101,11 @@ export const ImeiTrackPanel = () => {
   const copyReport = () => {
     if (!report) return;
     navigator.clipboard.writeText(
-      `IMEI: ${report.imei}\nTAC: ${report.tac} | SNR: ${report.snr}\nDevice: ${report.brand} ${report.modelFamily}\nManufacturer: ${report.manufacturer}\nOrigin: ${report.origin}\nOS: ${report.os}\nBlacklisted: ${report.blacklisted ? "YES" : "NO"}\nStolen: ${report.stolen ? "YES" : "NO"}\nIMSI: ${report.imsi}`
+      `IMEI: ${report.imei}\nTAC: ${report.tac} | SNR: ${report.snr}\nDevice: ${report.brand} ${report.modelFamily}\nManufacturer: ${report.manufacturer}\nOrigin: ${report.origin}\nOS: ${report.os}\nLuhn Valid: ${report.luhnValid ? "YES" : "NO"}\nEst. Age: ${report.estimatedAge}`
     );
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
-
-  const riskLevel = report
-    ? report.stolen ? "CRITICAL" : report.blacklisted ? "HIGH" : "LOW"
-    : "UNKNOWN";
-  const riskColor = riskLevel === "CRITICAL" ? "text-destructive" : riskLevel === "HIGH" ? "text-warning" : "text-success";
-  const riskBg = riskLevel === "CRITICAL" ? "border-destructive/40 bg-destructive/8" : riskLevel === "HIGH" ? "border-warning/40 bg-warning/8" : "border-success/30 bg-success/8";
 
   return (
     <div className="space-y-4">
@@ -247,19 +222,15 @@ export const ImeiTrackPanel = () => {
       {/* Results */}
       {phase === "found" && report && (
         <div className="space-y-4">
-          {/* Risk banner */}
-          <div className={cn("flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3", riskBg)}>
+          {/* Summary banner */}
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-info/30 bg-info/8 px-4 py-3">
             <div className="flex items-center gap-2">
-              {report.stolen || report.blacklisted
-                ? <AlertTriangle className="h-4 w-4 text-destructive" />
-                : <Shield className="h-4 w-4 text-success" />}
-              <span className={cn("font-mono text-[10px] font-bold uppercase tracking-widest", riskColor)}>
-                Risk: {riskLevel}
+              <Shield className="h-4 w-4 text-info" />
+              <span className="font-mono text-[10px] font-bold text-info uppercase tracking-widest">
+                TAC Resolved
               </span>
             </div>
-            {report.stolen && <span className="rounded border border-destructive/50 bg-destructive/20 px-2 py-0.5 font-mono text-[9px] font-bold text-destructive">REPORTED STOLEN</span>}
-            {report.blacklisted && <span className="rounded border border-warning/50 bg-warning/20 px-2 py-0.5 font-mono text-[9px] font-bold text-warning">BLACKLISTED</span>}
-            <span className="font-mono text-[10px] text-foreground ml-1">{report.flag} {report.brand} {report.modelFamily}</span>
+            <span className="font-mono text-[10px] text-foreground">{report.flag} {report.brand} {report.modelFamily}</span>
             <span className="font-mono text-[10px] text-muted-foreground">{report.imei}</span>
             <span className={cn("font-mono text-[9px] px-2 py-0.5 rounded border", report.luhnValid ? "text-success border-success/40 bg-success/10" : "text-warning border-warning/40 bg-warning/10")}>
               Luhn: {report.luhnValid ? "VALID" : report.luhnValid === null ? "N/A" : "INVALID"}
@@ -295,11 +266,6 @@ export const ImeiTrackPanel = () => {
                   <div className="text-[8px] text-muted-foreground mt-1">Check Digit</div>
                 </div>
               )}
-              <div className="rounded-lg border border-border/50 bg-muted/30 px-3 py-2 text-center">
-                <div className="text-[8px] text-muted-foreground uppercase mb-1">IMSI</div>
-                <div className="font-bold text-foreground text-xs tracking-widest">{report.imsi}</div>
-                <div className="text-[8px] text-muted-foreground mt-1">SIM Identity</div>
-              </div>
             </div>
           </div>
 
@@ -307,8 +273,6 @@ export const ImeiTrackPanel = () => {
           <div className="flex gap-1 rounded-xl border border-border/50 bg-card/50 p-1">
             {([
               { id: "device", label: "Device", icon: Smartphone },
-              { id: "network", label: "Network", icon: Radio },
-              { id: "locations", label: "Locations", icon: MapPin },
               { id: "intelligence", label: "Intelligence", icon: ShieldAlert },
             ] as const).map(t => (
               <button key={t.id} onClick={() => setActiveTab(t.id)}
@@ -353,93 +317,26 @@ export const ImeiTrackPanel = () => {
             </div>
           )}
 
-          {/* NETWORK TAB */}
-          {activeTab === "network" && (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <Card title="IMSI Details" icon={Network}>
-                <Row label="Full IMSI" value={report.imsi} mono />
-                <Row label="MCC" value={`${report.imsiMcc} (Mobile Country Code)`} mono />
-                <Row label="MNC" value={`${report.imsiMnc} (Network Code)`} mono />
-                <p className="font-mono text-[9px] text-muted-foreground pt-2">
-                  The IMSI is stored on the SIM and binds this device to a subscriber identity. It is unique worldwide.
-                </p>
-              </Card>
-
-              <Card title="Network Bindings" icon={Radio}>
-                <div className="space-y-2 pt-0.5">
-                  {report.networkBindings.map((nb, i) => (
-                    <div key={i} className={cn("rounded-lg border px-3 py-2.5",
-                      nb.status === "active" ? "border-success/30 bg-success/8" : "border-border/50 bg-muted/20")}>
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="font-mono text-[10px] font-bold text-foreground">{nb.carrier} — {nb.country}</span>
-                        <span className={cn("font-mono text-[8px] font-bold px-1.5 py-0.5 rounded",
-                          nb.status === "active" ? "bg-success/20 text-success" : "bg-muted text-muted-foreground")}>
-                          {nb.status.toUpperCase()}
-                        </span>
-                      </div>
-                      <span className="font-mono text-[9px] text-muted-foreground">Since {nb.since}</span>
-                    </div>
-                  ))}
-                </div>
-              </Card>
-            </div>
-          )}
-
-          {/* LOCATIONS TAB */}
-          {activeTab === "locations" && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-                {report.lastSeen.map((loc, i) => (
-                  <div key={i} className={cn("rounded-xl border px-4 py-3",
-                    i === 0 ? "border-destructive/40 bg-destructive/8" : "border-border/50 bg-card/40")}>
-                    <div className="flex items-center gap-2 mb-2">
-                      <div className={cn("h-2 w-2 rounded-full", i === 0 ? "bg-destructive animate-pulse" : "bg-muted-foreground")} />
-                      <span className={cn("font-mono text-[9px] font-bold uppercase", i === 0 ? "text-destructive" : "text-muted-foreground")}>
-                        {i === 0 ? "Last Known Location" : `Earlier Location ${i}`}
-                      </span>
-                    </div>
-                    <p className="font-mono text-sm font-bold text-foreground">{loc.city}</p>
-                    <p className="font-mono text-[10px] text-muted-foreground">{loc.lat.toFixed(5)}°, {loc.lng.toFixed(5)}°</p>
-                    <div className="flex items-center gap-1 mt-1">
-                      <Clock className="h-3 w-3 text-muted-foreground" />
-                      <span className="font-mono text-[9px] text-muted-foreground">{new Date(loc.time).toLocaleString()}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="rounded-2xl border border-border/50 overflow-hidden" style={{ height: 420 }}>
-                <div className="flex items-center gap-3 border-b border-border/60 bg-card/60 px-4 py-3">
-                  <div className="h-2 w-2 rounded-full bg-destructive animate-pulse" />
-                  <span className="font-mono text-[10px] font-bold text-destructive uppercase tracking-wider">Last Known Locations — {report.brand} {report.modelFamily}</span>
-                  <span className="ml-auto font-mono text-[9px] text-muted-foreground">{report.flag} {report.origin}</span>
-                </div>
-                <div style={{ height: 378 }}>
-                  <ImeiMap locations={report.lastSeen} brand={report.brand} model={report.modelFamily} imei={report.imei} />
-                </div>
-              </div>
-            </div>
-          )}
-
           {/* INTELLIGENCE TAB */}
           {activeTab === "intelligence" && (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-              <Card title="Risk Assessment" icon={ShieldAlert}>
-                <div className={cn("rounded-lg border px-3 py-2.5 mb-2 flex items-center gap-3", riskBg)}>
-                  {report.stolen || report.blacklisted
-                    ? <AlertTriangle className="h-4 w-4 text-destructive shrink-0" />
-                    : <Shield className="h-4 w-4 text-success shrink-0" />}
+              <Card title="Blacklist Status" icon={ShieldAlert}>
+                <div className="rounded-lg border border-muted/40 bg-muted/20 px-3 py-2.5 mb-2 flex items-start gap-3">
+                  <Info className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
                   <div>
-                    <p className="font-mono text-[9px] text-muted-foreground">Overall Risk</p>
-                    <p className={cn("font-mono text-[11px] font-bold", riskColor)}>{riskLevel}</p>
+                    <p className="font-mono text-[9px] text-muted-foreground">Overall Status</p>
+                    <p className="font-mono text-[11px] font-bold text-muted-foreground">CANNOT DETERMINE</p>
                   </div>
                 </div>
-                <Row label="Stolen Report" value={report.stolen ? "YES — ALERT" : "No record"}
-                  valueClass={report.stolen ? "text-destructive font-bold" : "text-success"} />
-                <Row label="Blacklisted" value={report.blacklisted ? "YES — BLOCKED" : "Not blacklisted"}
-                  valueClass={report.blacklisted ? "text-warning font-bold" : "text-success"} />
-                <Row label="GSMA Check" value="Queried" valueClass="text-success" />
-                <Row label="Interpol DB" value="Not flagged" valueClass="text-success" />
+                <Row label="GSMA EIR" value="No access" valueClass="text-muted-foreground" />
+                <Row label="Stolen DB" value="No access" valueClass="text-muted-foreground" />
+                <Row label="Blacklisted" value="N/A" valueClass="text-muted-foreground" />
+                <div className="mt-3 flex items-start gap-2 rounded-lg border border-border/50 bg-muted/20 px-2 py-2">
+                  <Info className="h-3 w-3 text-muted-foreground shrink-0 mt-0.5" />
+                  <p className="font-mono text-[9px] text-muted-foreground leading-relaxed">
+                    Blacklist and stolen status require access to the GSMA Equipment Identity Register (EIR) or national law enforcement databases. These are not publicly available.
+                  </p>
+                </div>
               </Card>
 
               <Card title="Device Summary" icon={Activity}>
@@ -448,15 +345,16 @@ export const ImeiTrackPanel = () => {
                 <Row label="Origin" value={report.origin} />
                 <Row label="OS" value={report.os} />
                 <Row label="Est. Age" value={report.estimatedAge} />
-                <Row label="Carrier" value={report.networkBindings.find(b => b.status === "active")?.carrier || "Unknown"} />
               </Card>
 
               <Card title="Scan Metadata" icon={Info}>
                 <Row label="Scan Time" value={new Date(report.resolvedAt).toLocaleTimeString("en-US", { hour12: false })} />
-                <Row label="Luhn Check" value={report.luhnValid ? "PASSED" : "FAILED"} valueClass={report.luhnValid ? "text-success" : "text-warning"} />
+                <Row label="Luhn Check" value={report.luhnValid === true ? "PASSED" : report.luhnValid === false ? "FAILED" : "N/A (14-digit)"} valueClass={report.luhnValid === true ? "text-success" : report.luhnValid === false ? "text-warning" : "text-muted-foreground"} />
                 <Row label="TAC Resolved" value="Yes" valueClass="text-success" />
-                <Row label="IMSI Derived" value="Yes" valueClass="text-success" />
-                <Row label="Source" value="GSMA TAC DB + HLR" />
+                <Row label="Source" value="Built-in TAC database" valueClass="text-success" />
+                <Row label="IMSI" value="Not derivable from IMEI" valueClass="text-muted-foreground" />
+                <Row label="Carrier binding" value="Not available" valueClass="text-muted-foreground" />
+                <Row label="Last location" value="Not available" valueClass="text-muted-foreground" />
               </Card>
             </div>
           )}
@@ -470,11 +368,21 @@ export const ImeiTrackPanel = () => {
             <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-warning/20 bg-warning/8">
               <Fingerprint className="h-8 w-8 text-warning/50" />
             </div>
-            <p className="font-bold text-foreground text-lg">IMEI / Serial Number Tracker</p>
+            <p className="font-bold text-foreground text-lg">IMEI Lookup</p>
             <p className="max-w-lg text-sm text-muted-foreground leading-relaxed">
-              Enter a 15-digit IMEI number to identify the device manufacturer, model, country of origin, OS,
-              network bands, blacklist status, stolen device check, last known locations, and SIM bindings.
+              Enter a 15-digit IMEI to identify the device manufacturer, model, country of origin, OS, and radio bands.
             </p>
+            <div className="mt-1 max-w-sm rounded-xl border border-border/50 bg-muted/30 px-4 py-3 text-left">
+              <p className="font-mono text-[9px] text-muted-foreground uppercase tracking-wider mb-2">What this provides</p>
+              <div className="space-y-1">
+                <p className="font-mono text-[10px] text-success">✓ Manufacturer & model identification</p>
+                <p className="font-mono text-[10px] text-success">✓ Country of origin</p>
+                <p className="font-mono text-[10px] text-success">✓ Supported radio bands</p>
+                <p className="font-mono text-[10px] text-success">✓ Luhn checksum validation</p>
+                <p className="font-mono text-[10px] text-muted-foreground">✗ Blacklist / stolen status (requires GSMA EIR)</p>
+                <p className="font-mono text-[10px] text-muted-foreground">✗ Real-time location or carrier binding</p>
+              </div>
+            </div>
             <div className="mt-2 rounded-xl border border-border/50 bg-muted/30 px-5 py-3 text-left max-w-sm">
               <p className="font-mono text-[9px] text-muted-foreground mb-1 uppercase tracking-wider">How to get the IMEI</p>
               <p className="font-mono text-[10px] text-foreground">Dial <span className="text-warning font-bold">*#06#</span> on any device</p>
@@ -507,81 +415,6 @@ function Row({ label, value, mono = false, valueClass = "text-foreground" }: {
     <div className="flex items-center justify-between py-0.5">
       <span className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground shrink-0 mr-2">{label}</span>
       <span className={cn("font-mono text-[10px] font-semibold text-right truncate max-w-[55%]", mono && "text-[9px]", valueClass)}>{value}</span>
-    </div>
-  );
-}
-
-function ImeiMap({ locations, brand, model, imei }: {
-  locations: { lat: number; lng: number; city: string; time: string }[];
-  brand: string; model: string; imei: string;
-}) {
-  const mapRef = useRef<HTMLDivElement>(null);
-  const mapInstanceRef = useRef<L.Map | null>(null);
-
-  useEffect(() => {
-    if (!mapRef.current || locations.length === 0) return;
-    if (mapInstanceRef.current) { mapInstanceRef.current.remove(); mapInstanceRef.current = null; }
-
-    const map = L.map(mapRef.current, { zoomControl: false, attributionControl: false });
-    mapInstanceRef.current = map;
-
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { maxZoom: 19 }).addTo(map);
-    L.control.zoom({ position: "topright" }).addTo(map);
-
-    const bounds: L.LatLng[] = [];
-
-    if (locations.length > 1) {
-      L.polyline(locations.map(l => [l.lat, l.lng] as [number, number]), {
-        color: "#f59e0b", weight: 2, dashArray: "6 4", opacity: 0.5,
-      }).addTo(map);
-    }
-
-    locations.forEach((loc, i) => {
-      const isLatest = i === 0;
-      L.circleMarker([loc.lat, loc.lng], {
-        radius: isLatest ? 12 : 7,
-        fillColor: isLatest ? "#ef4444" : "#f59e0b",
-        color: isLatest ? "#ef4444" : "#f59e0b",
-        weight: 2, opacity: 1, fillOpacity: isLatest ? 0.8 : 0.5,
-      })
-        .bindPopup(`<div style="font-family:monospace;font-size:10px;min-width:180px">
-          <b style="color:${isLatest ? "#ef4444" : "#f59e0b"}">${isLatest ? "● LAST KNOWN" : `Location ${i + 1}`}</b><br>
-          ${brand} ${model}<br>
-          IMEI: ${imei}<br>
-          ${loc.city}<br>
-          <small>${new Date(loc.time).toLocaleString()}</small>
-        </div>`)
-        .addTo(map);
-
-      if (isLatest) {
-        L.circleMarker([loc.lat, loc.lng], { radius: 22, fillColor: "transparent", color: "#ef4444", weight: 1, opacity: 0.3 }).addTo(map);
-      }
-
-      bounds.push(L.latLng(loc.lat, loc.lng));
-    });
-
-    if (bounds.length === 1) {
-      map.setView(bounds[0], 11);
-    } else {
-      map.fitBounds(L.latLngBounds(bounds), { padding: [50, 50], maxZoom: 12 });
-    }
-
-    return () => { if (mapInstanceRef.current) { mapInstanceRef.current.remove(); mapInstanceRef.current = null; } };
-  }, [locations, brand, model, imei]);
-
-  return (
-    <div className="relative h-full w-full">
-      <div ref={mapRef} className="h-full w-full" />
-      <div className="absolute top-3 left-3 z-[1000] space-y-1.5">
-        <div className="flex items-center gap-2 rounded-lg bg-background/90 border border-destructive/40 px-3 py-1.5">
-          <div className="h-2 w-2 rounded-full bg-destructive animate-pulse" />
-          <span className="font-mono text-[9px] font-bold text-destructive">LAST LOCATION</span>
-        </div>
-        <div className="flex items-center gap-2 rounded-lg bg-background/90 border border-warning/40 px-3 py-1.5">
-          <div className="h-2 w-2 rounded-full bg-warning" />
-          <span className="font-mono text-[9px] font-bold text-warning">PRIOR SIGHTINGS</span>
-        </div>
-      </div>
     </div>
   );
 }
