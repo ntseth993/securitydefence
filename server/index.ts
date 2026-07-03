@@ -12,14 +12,40 @@ import imeiTrackRouter from "./routes/imeitrack.js";
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(cors({ origin: true, credentials: true }));
+if (!process.env.SESSION_SECRET) {
+  throw new Error("SESSION_SECRET must be set. Add it to your Replit Secrets.");
+}
+
+// Build an exact-match set of trusted origins. Credentials are enabled, so
+// we must never reflect arbitrary origins — only explicitly listed ones.
+const allowedOriginsSet = new Set<string>(
+  [
+    process.env.FRONTEND_URL,
+    process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : undefined,
+  ].filter(Boolean) as string[]
+);
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      // Requests with no Origin header (same-server, curl) are always allowed.
+      // Browser requests must come from an explicitly listed origin.
+      if (!origin || allowedOriginsSet.has(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error(`CORS: origin ${origin} not allowed`));
+      }
+    },
+    credentials: true,
+  })
+);
 app.use(express.json());
 
 const PgStore = connectPgSimple(session);
 app.use(
   session({
     store: new PgStore({ pool, createTableIfMissing: true }),
-    secret: process.env.SESSION_SECRET || "sentinel-vision-secret-key-change-in-prod",
+    secret: process.env.SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
     cookie: {
