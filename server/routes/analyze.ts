@@ -54,7 +54,7 @@ router.post("/", async (req: Request, res: Response) => {
   const apiEndpoint = isOpenAIKey
     ? "https://api.openai.com/v1/chat/completions"
     : "https://openrouter.ai/api/v1/chat/completions";
-  const model = isOpenAIKey ? "gpt-4o-mini" : "meta-llama/llama-3.3-70b-instruct:free";
+  const model = isOpenAIKey ? "gpt-4o-mini" : "nousresearch/hermes-3-llama-3.1-405b:free";
 
   const type = detectionInfo?.type || "person";
   const systemPrompt = SYSTEM_PROMPTS[type] || SYSTEM_PROMPTS.person;
