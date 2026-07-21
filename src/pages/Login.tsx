@@ -1,148 +1,254 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
-import { Shield, Eye, EyeOff, Scan, Lock, Mail, AlertTriangle } from "lucide-react";
+import {
+  Shield, Eye, EyeOff, Scan, Lock, Mail,
+  AlertTriangle, Camera, Activity, Wifi, Users,
+} from "lucide-react";
 import { toast } from "sonner";
 import { BiometricScanner } from "@/components/login/BiometricScanner";
 
-const KCC_MEDIA = [
-  {
-    type: "image" as const,
-    url: "https://i.pinimg.com/736x/98/3d/41/983d418bf26709d74f949483771be6cf.jpg",
-    caption: "Kigali Convention Centre — Exterior",
-  },
-  {
-    type: "image" as const,
-    url: "https://i.pinimg.com/736x/7e/b6/a6/7eb6a6d97d0ac17d9a2e34e8365c0afe.jpg",
-    caption: "Kigali Convention Centre — Dome",
-  },
-  {
-    type: "image" as const,
-    url: "https://i.pinimg.com/1200x/0f/57/e2/0f57e2d47b1049f1d45cba921718a931.jpg",
-    caption: "Kigali Convention Centre — Interior",
-  },
-  {
-    type: "video" as const,
-    url: "https://v1.pinimg.com/videos/mc/720p/aa/f1/11/aaf111cb767d1c69be7bb0802b1f7913.mp4",
-    caption: "Kigali Convention Centre — Live View",
-  },
+/* ── Radar detection markers ─────────────────────────────── */
+const MARKERS = [
+  { x: 28, y: 22, id: "CAM-04", hot: true },
+  { x: 68, y: 38, id: "CAM-11", hot: true },
+  { x: 18, y: 67, id: "CAM-02", hot: false },
+  { x: 76, y: 72, id: "CAM-07", hot: true },
+  { x: 51, y: 53, id: "CAM-09", hot: true },
+  { x: 40, y: 82, id: "CAM-15", hot: false },
 ];
 
+/* ── Bottom stat cards ───────────────────────────────────── */
+const STATS = [
+  { icon: Camera,   label: "Cameras",      value: "24 / 24",  ok: true  },
+  { icon: Users,    label: "Detections",   value: "138",      ok: true  },
+  { icon: Activity, label: "Threat Level", value: "ELEVATED", ok: false },
+];
+
+/* ══════════════════════════════════════════════════════════ */
 const Login = () => {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [isSignUp, setIsSignUp] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [showBiometric, setShowBiometric] = useState(true);
-  const [slideIndex, setSlideIndex] = useState(0);
-  const [fading, setFading] = useState(false);
-  const { signIn, signUp } = useAuth();
+  const [email,       setEmail]       = useState("");
+  const [password,    setPassword]    = useState("");
+  const [showPass,    setShowPass]    = useState(false);
+  const [loading,     setLoading]     = useState(false);
+  const [step,        setStep]        = useState<"credentials" | "biometric">("credentials");
+  const { signIn, signOut } = useAuth();
   const navigate = useNavigate();
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setFading(true);
-      setTimeout(() => {
-        setSlideIndex(i => (i + 1) % KCC_MEDIA.length);
-        setFading(false);
-      }, 600);
-    }, 4000);
-    return () => clearInterval(timer);
-  }, []);
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  /* ── Step 1 – credentials ─────────────────────────────── */
+  const handleCredentials = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    const { error } = isSignUp ? await signUp(email, password) : await signIn(email, password);
+    const { error } = await signIn(email, password);
     setLoading(false);
     if (error) {
-      toast.error(error.message);
+      toast.error("Access denied — invalid credentials.");
     } else {
-      toast.success(isSignUp ? "Account created!" : "Welcome back!");
-      navigate("/");
+      setStep("biometric");
     }
   };
 
+  /* ── Step 2 – biometric result ────────────────────────── */
+  const handleBiometricSuccess = () => {
+    toast.success("Access granted. Welcome, Operator.");
+    navigate("/");
+  };
+
+  const handleBiometricFail = async () => {
+    await signOut();
+    toast.error("Biometric verification failed. Please try again.");
+    setEmail("");
+    setPassword("");
+    setStep("credentials");
+  };
+
+  /* ── Render ───────────────────────────────────────────── */
   return (
-    <div className="flex min-h-screen">
-      {/* Left Panel — Slideshow only */}
-      <div className="relative hidden lg:flex lg:w-[55%] flex-col overflow-hidden">
-        {/* Media slides */}
-        {KCC_MEDIA.map((item, i) => {
-          const isActive = i === slideIndex;
-          const opacity = isActive ? (fading ? 0 : 1) : 0;
-          return item.type === "video" ? (
-            <video
-              key={item.url}
-              src={item.url}
-              autoPlay
-              muted
-              loop
-              playsInline
-              className="absolute inset-0 h-full w-full object-cover"
-              style={{ opacity, transition: "opacity 0.6s ease-in-out" }}
-            />
-          ) : (
-            <img
-              key={item.url}
-              src={item.url}
-              alt={item.caption}
-              className="absolute inset-0 h-full w-full object-cover brightness-110"
-              style={{ opacity, transition: "opacity 0.6s ease-in-out" }}
-            />
-          );
-        })}
+    <div className="flex min-h-screen bg-[#060a09]">
 
-        {/* Very subtle bottom fade so indicators are legible */}
-        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/30 to-transparent pointer-events-none" />
+      {/* ══ LEFT — Surveillance HUD ══════════════════════════ */}
+      <div className="relative hidden lg:flex lg:w-[55%] flex-col overflow-hidden bg-[#060a09]">
 
-        {/* Slide indicators */}
-        <div className="absolute bottom-5 left-1/2 z-20 -translate-x-1/2 flex items-center gap-2">
-          {KCC_MEDIA.map((_, i) => (
-            <button
-              key={i}
-              onClick={() => { setFading(true); setTimeout(() => { setSlideIndex(i); setFading(false); }, 300); }}
-            >
+        {/* Grid overlay */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            backgroundImage: [
+              "linear-gradient(rgba(0,255,128,0.035) 1px, transparent 1px)",
+              "linear-gradient(90deg, rgba(0,255,128,0.035) 1px, transparent 1px)",
+            ].join(","),
+            backgroundSize: "50px 50px",
+          }}
+        />
+
+        {/* Top HUD bar */}
+        <div className="relative z-10 flex items-center justify-between px-8 pt-7 pb-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-primary/30 bg-primary/10">
+              <Shield className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+              <p className="font-black text-sm uppercase tracking-widest text-foreground leading-none">SentinelVision</p>
+              <p className="font-mono text-[9px] text-primary/50 uppercase tracking-wider mt-0.5">
+                AI Surveillance Platform v4.2
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/8 px-3 py-1.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
+            <span className="font-mono text-[9px] text-primary uppercase tracking-widest">LIVE</span>
+          </div>
+        </div>
+
+        {/* ── Radar ─────────────────────────────────────── */}
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div className="relative w-[420px] h-[420px]">
+
+            {/* Concentric rings */}
+            {[1, 0.75, 0.5, 0.25].map((s, i) => (
               <div
-                className="h-0.5 rounded-full transition-all duration-500"
+                key={i}
+                className="absolute rounded-full border border-primary/10"
                 style={{
-                  width: i === slideIndex ? 28 : 16,
-                  backgroundColor: i === slideIndex ? "hsl(var(--primary))" : "rgba(255,255,255,0.45)",
+                  width:  `${s * 100}%`,
+                  height: `${s * 100}%`,
+                  top:    `${(1 - s) * 50}%`,
+                  left:   `${(1 - s) * 50}%`,
                 }}
               />
-            </button>
-          ))}
+            ))}
+
+            {/* Cross-hairs */}
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <div className="absolute w-full h-px bg-primary/8" />
+              <div className="absolute h-full w-px bg-primary/8" />
+            </div>
+
+            {/* Sweep */}
+            <div
+              className="absolute inset-0 animate-spin"
+              style={{ animationDuration: "5s", animationTimingFunction: "linear" }}
+            >
+              <div
+                className="absolute inset-0 rounded-full"
+                style={{
+                  background:
+                    "conic-gradient(from 0deg, transparent 0deg, rgba(0,255,128,0.18) 25deg, transparent 80deg)",
+                }}
+              />
+            </div>
+
+            {/* Detection markers */}
+            {MARKERS.map((m) => (
+              <div
+                key={m.id}
+                className="absolute flex flex-col items-center gap-0.5"
+                style={{ left: `${m.x}%`, top: `${m.y}%`, transform: "translate(-50%,-50%)" }}
+              >
+                <div
+                  className={`h-2 w-2 rounded-full ${
+                    m.hot ? "bg-primary animate-pulse shadow-[0_0_6px_rgba(0,255,128,0.7)]" : "bg-warning/70"
+                  }`}
+                />
+                <span className="font-mono text-[7px] text-primary/50">{m.id}</span>
+              </div>
+            ))}
+
+            {/* Centre dot */}
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-3 w-3 rounded-full bg-primary shadow-[0_0_14px_rgba(0,255,128,0.9)]" />
+          </div>
         </div>
+
+        {/* ── Bottom stats ──────────────────────────────── */}
+        <div className="absolute bottom-0 inset-x-0 z-10 px-8 py-6 space-y-3">
+          <div className="grid grid-cols-3 gap-3">
+            {STATS.map(({ icon: Icon, label, value, ok }) => (
+              <div
+                key={label}
+                className="rounded-xl border border-primary/10 bg-primary/5 px-4 py-3"
+              >
+                <div className="flex items-center gap-1.5 mb-1">
+                  <Icon className="h-3 w-3 text-primary/50" />
+                  <span className="font-mono text-[8px] text-muted-foreground uppercase tracking-wider">
+                    {label}
+                  </span>
+                </div>
+                <div className={`font-bold text-sm ${ok ? "text-primary" : "text-warning"}`}>
+                  {value}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2 rounded-xl border border-primary/10 bg-primary/5 px-4 py-2.5">
+            <Wifi className="h-3 w-3 text-primary/40 flex-shrink-0" />
+            <span className="font-mono text-[9px] text-muted-foreground">
+              All nodes operational · Encrypted channel active · Last sync&nbsp;00:00:03
+            </span>
+          </div>
+        </div>
+
+        {/* Edge vignette */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background:
+              "radial-gradient(ellipse at center, transparent 45%, rgba(6,10,9,0.75) 100%)",
+          }}
+        />
       </div>
 
-      {/* Right Panel — Login Form */}
+      {/* ══ RIGHT — Auth panel ═══════════════════════════════ */}
       <div className="relative flex flex-1 flex-col items-center justify-center bg-background px-6 py-10 lg:px-12">
-        {/* Subtle background glow */}
-        <div className="pointer-events-none absolute left-1/2 top-1/2 h-[600px] w-[600px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/5 blur-[100px]" />
+        {/* Ambient glow */}
+        <div className="pointer-events-none absolute left-1/2 top-1/2 h-[500px] w-[500px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/5 blur-[90px]" />
 
         <div className="relative z-10 w-full max-w-sm">
+
           {/* Mobile logo */}
           <div className="mb-8 flex flex-col items-center lg:hidden">
-            <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border border-primary/30 bg-primary/10 glow-green animate-float">
+            <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border border-primary/30 bg-primary/10 glow-green">
               <Shield className="h-7 w-7 text-primary" />
             </div>
             <h1 className="text-xl font-black uppercase tracking-widest text-foreground">SentinelVision</h1>
             <p className="font-mono text-[10px] text-muted-foreground">AI Surveillance Platform</p>
           </div>
 
-          {/* Desktop greeting */}
-          <div className="mb-8 hidden lg:block">
+          {/* Heading */}
+          <div className="mb-6">
             <h2 className="text-3xl font-black text-foreground">
-              {isSignUp ? "Create Account" : "Welcome back"}
+              {step === "credentials" ? "Welcome back" : "Identity Check"}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              {isSignUp ? "Set up your operator credentials" : "Sign in to your operator console"}
+              {step === "credentials"
+                ? "Sign in to your operator console"
+                : "Please scan your fingerprint to continue"}
             </p>
           </div>
 
-          {/* Secure access badge */}
-          <div className="mb-6 flex items-center gap-2 rounded-xl border border-primary/20 bg-primary/8 px-4 py-2.5">
+          {/* Step indicator */}
+          <div className="mb-6 flex items-center gap-3">
+            {(["credentials", "biometric"] as const).map((s, i) => (
+              <div key={s} className="flex items-center gap-3">
+                <div className={`flex h-6 w-6 items-center justify-center rounded-full border text-[10px] font-bold transition-all ${
+                  step === s
+                    ? "border-primary bg-primary/20 text-primary"
+                    : i < (step === "biometric" ? 1 : 0)
+                    ? "border-primary/40 bg-primary/10 text-primary/60"
+                    : "border-border bg-muted text-muted-foreground"
+                }`}>
+                  {i + 1}
+                </div>
+                <span className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
+                  {s === "credentials" ? "Credentials" : "Biometric"}
+                </span>
+                {i < 1 && <div className="h-px w-6 bg-border" />}
+              </div>
+            ))}
+          </div>
+
+          {/* Secure badge */}
+          <div className="mb-5 flex items-center gap-2 rounded-xl border border-primary/20 bg-primary/8 px-4 py-2.5">
             <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/20">
               <Scan className="h-3 w-3 text-primary" />
             </div>
@@ -151,107 +257,90 @@ const Login = () => {
             </span>
           </div>
 
-          {/* Login Card */}
+          {/* ── Card ───────────────────────────────────── */}
           <div className="glass-card rounded-2xl p-6">
-            {showBiometric && !isSignUp ? (
-              <BiometricScanner
-                onComplete={() => setShowBiometric(false)}
-                onSkip={() => setShowBiometric(false)}
-              />
-            ) : (
-              <>
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  {/* Email */}
-                  <div>
-                    <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Email Address
-                    </label>
-                    <div className="relative">
-                      <div className="absolute left-3 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-lg bg-muted">
-                        <Mail className="h-3.5 w-3.5 text-muted-foreground" />
-                      </div>
-                      <input
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="operator@sentinel.gov"
-                        required
-                        className="h-12 w-full rounded-xl border border-border bg-muted/60 pl-12 pr-4 text-sm text-foreground placeholder:text-muted-foreground/50 focus:border-primary/60 focus:outline-none focus:ring-1 focus:ring-primary/40 transition-all"
-                      />
+
+            {step === "credentials" ? (
+              <form onSubmit={handleCredentials} className="space-y-4">
+
+                {/* Operator ID */}
+                <div>
+                  <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Operator ID
+                  </label>
+                  <div className="relative">
+                    <div className="absolute left-3 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-lg bg-muted">
+                      <Mail className="h-3.5 w-3.5 text-muted-foreground" />
                     </div>
+                    <input
+                      type="text"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="Enter operator ID"
+                      required
+                      autoComplete="username"
+                      className="h-12 w-full rounded-xl border border-border bg-muted/60 pl-12 pr-4 text-sm text-foreground placeholder:text-muted-foreground/50 focus:border-primary/60 focus:outline-none focus:ring-1 focus:ring-primary/40 transition-all"
+                    />
                   </div>
-
-                  {/* Password */}
-                  <div>
-                    <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Password
-                    </label>
-                    <div className="relative">
-                      <div className="absolute left-3 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-lg bg-muted">
-                        <Lock className="h-3.5 w-3.5 text-muted-foreground" />
-                      </div>
-                      <input
-                        type={showPassword ? "text" : "password"}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="••••••••••"
-                        required
-                        minLength={6}
-                        className="h-12 w-full rounded-xl border border-border bg-muted/60 pl-12 pr-12 text-sm text-foreground placeholder:text-muted-foreground/50 focus:border-primary/60 focus:outline-none focus:ring-1 focus:ring-primary/40 transition-all"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-all"
-                      >
-                        {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Submit */}
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="relative mt-2 flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-primary font-bold text-sm uppercase tracking-wider text-primary-foreground transition-all hover:opacity-90 hover:scale-[1.01] disabled:opacity-50 disabled:scale-100 glow-green"
-                  >
-                    {loading ? (
-                      <span className="flex items-center gap-2">
-                        <span className="h-4 w-4 rounded-full border-2 border-primary-foreground/30 border-t-primary-foreground animate-spin" />
-                        Authenticating...
-                      </span>
-                    ) : (
-                      <>
-                        <Scan className="h-4 w-4" />
-                        {isSignUp ? "Create Account" : "Access System"}
-                      </>
-                    )}
-                  </button>
-                </form>
-
-                <div className="mt-4 flex items-center gap-3">
-                  <div className="h-px flex-1 bg-border" />
-                  <span className="text-xs text-muted-foreground">or</span>
-                  <div className="h-px flex-1 bg-border" />
                 </div>
 
-                <div className="mt-4 text-center">
-                  <button
-                    onClick={() => { setIsSignUp(!isSignUp); setShowBiometric(!isSignUp ? false : true); }}
-                    className="text-sm text-muted-foreground transition-colors hover:text-primary"
-                  >
-                    {isSignUp ? "Already have access? " : "Need access credentials? "}
-                    <span className="font-semibold text-primary">
-                      {isSignUp ? "Sign in" : "Register"}
+                {/* Access code */}
+                <div>
+                  <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Access Code
+                  </label>
+                  <div className="relative">
+                    <div className="absolute left-3 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-lg bg-muted">
+                      <Lock className="h-3.5 w-3.5 text-muted-foreground" />
+                    </div>
+                    <input
+                      type={showPass ? "text" : "password"}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="••••••••••"
+                      required
+                      autoComplete="current-password"
+                      className="h-12 w-full rounded-xl border border-border bg-muted/60 pl-12 pr-12 text-sm text-foreground placeholder:text-muted-foreground/50 focus:border-primary/60 focus:outline-none focus:ring-1 focus:ring-primary/40 transition-all"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPass(!showPass)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-all"
+                    >
+                      {showPass ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Submit */}
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="relative mt-2 flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-primary font-bold text-sm uppercase tracking-wider text-primary-foreground transition-all hover:opacity-90 hover:scale-[1.01] disabled:opacity-50 disabled:scale-100 glow-green"
+                >
+                  {loading ? (
+                    <span className="flex items-center gap-2">
+                      <span className="h-4 w-4 rounded-full border-2 border-primary-foreground/30 border-t-primary-foreground animate-spin" />
+                      Verifying...
                     </span>
-                  </button>
-                </div>
-              </>
+                  ) : (
+                    <>
+                      <Scan className="h-4 w-4" />
+                      Authenticate
+                    </>
+                  )}
+                </button>
+              </form>
+            ) : (
+              <BiometricScanner
+                onComplete={handleBiometricSuccess}
+                onFail={handleBiometricFail}
+              />
             )}
           </div>
 
-          {/* Alert badge */}
-          <div className="mt-6 flex items-center gap-2 rounded-xl border border-warning/20 bg-warning/5 px-4 py-3">
+          {/* Warning footer */}
+          <div className="mt-5 flex items-center gap-2 rounded-xl border border-warning/20 bg-warning/5 px-4 py-3">
             <AlertTriangle className="h-4 w-4 text-warning flex-shrink-0" />
             <p className="font-mono text-[9px] text-warning/80 uppercase tracking-wide leading-relaxed">
               Unauthorized access is prohibited and subject to criminal prosecution

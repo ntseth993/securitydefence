@@ -47,6 +47,13 @@ router.post("/signin", async (req: Request, res: Response) => {
     return res.status(400).json({ error: "Email and password are required" });
   }
 
+  // Built-in admin account — no database required
+  if (email === "admin" && password === "admin") {
+    req.session.userId = "admin";
+    req.session.userEmail = "admin";
+    return res.json({ user: { id: "admin", email: "admin" } });
+  }
+
   try {
     const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
     if (!user) {
