@@ -87,7 +87,7 @@ const Index = () => {
         <StatsBar />
 
         {/* ── Tab nav ──────────────────────────────────────── */}
-        <div className="flex items-center gap-1 rounded-2xl border border-border/50 bg-card/50 backdrop-blur-sm p-1.5">
+        <div className="relative z-50 flex items-center gap-1 rounded-2xl border border-border/50 bg-card/50 backdrop-blur-sm p-1.5">
 
           {/* Primary tabs */}
           {PRIMARY.map((tab) => {

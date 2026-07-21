@@ -343,7 +343,10 @@ export const LiveMapPanel = () => {
         <div className={cn("flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[9px]",
           geoStatus === "granted" ? "border-success/40 bg-success/10 text-success" : "border-muted text-muted-foreground")}>
           <LocateFixed className="h-2.5 w-2.5" />
-          {geoStatus === "granted" ? "GPS Active" : geoStatus === "requesting" ? "Requesting GPS..." : "GPS Off"}
+          {geoStatus === "granted"
+            ? geoLoc?.source === "ip" ? "IP Location (approx.)" : "GPS Active"
+            : geoStatus === "requesting" ? "Locating..."
+            : "Location Off"}
         </div>
 
         {/* Quake count */}
