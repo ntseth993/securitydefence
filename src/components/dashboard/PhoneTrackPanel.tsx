@@ -421,12 +421,44 @@ export const PhoneTrackPanel = () => {
           {/* MAP TAB */}
           {activeTab === "map" && (
             <div className="space-y-2">
-              <div className="flex items-center gap-2 rounded-lg border border-warning/30 bg-warning/8 px-3 py-2">
-                <Info className="h-3 w-3 text-warning shrink-0" />
-                <p className="font-mono text-[9px] text-warning">Pin shows country-level location estimate (capital city area), not real-time cell tower position.</p>
-              </div>
-              <div className="rounded-2xl border border-border/50 overflow-hidden" style={{ height: 500 }}>
+              <div className="rounded-2xl border border-border/50 overflow-hidden" style={{ height: 560 }}>
                 <PhoneTrackMap result={result} visitorLoc={visitorLoc} />
+              </div>
+              {/* Map legend below map */}
+              <div className="grid grid-cols-2 gap-2">
+                <div className="rounded-xl border border-border/40 bg-card/40 px-3 py-2 space-y-1.5">
+                  <p className="font-mono text-[8px] uppercase tracking-widest text-muted-foreground mb-1">Map Layers</p>
+                  <div className="flex items-center gap-2">
+                    <div className="h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-red-500/40" />
+                    <span className="font-mono text-[9px] text-foreground">Registered number location</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="h-2.5 w-2.5 rounded-full border-2 border-red-400/60 bg-transparent" />
+                    <span className="font-mono text-[9px] text-muted-foreground">150 km accuracy radius</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="h-2.5 w-2.5 rounded-full border-2 border-blue-400/60 bg-blue-400/10" />
+                    <span className="font-mono text-[9px] text-muted-foreground">Carrier coverage zone</span>
+                  </div>
+                  {visitorLoc && (
+                    <div className="flex items-center gap-2">
+                      <div className="h-2.5 w-2.5 rounded-full bg-green-500 ring-2 ring-green-500/40" />
+                      <span className="font-mono text-[9px] text-foreground">Your location</span>
+                    </div>
+                  )}
+                </div>
+                <div className="rounded-xl border border-border/40 bg-card/40 px-3 py-2 space-y-1">
+                  <p className="font-mono text-[8px] uppercase tracking-widest text-muted-foreground mb-1">Accuracy</p>
+                  <p className="font-mono text-[9px] text-warning leading-relaxed">
+                    Pin = country capital/major city.<br />
+                    Radius = realistic uncertainty zone.<br />
+                    Real-time position requires carrier access.
+                  </p>
+                  <div className="mt-1 flex items-center gap-1.5">
+                    <div className="h-1.5 w-1.5 rounded-full bg-success" />
+                    <span className="font-mono text-[8px] text-muted-foreground">{result.carrier} · {result.technology}</span>
+                  </div>
+                </div>
               </div>
             </div>
           )}
@@ -492,6 +524,71 @@ function InfoRow({ label, value, mono = false, valueClass = "text-foreground" }:
   );
 }
 
+// Approximate carrier coverage radius by country ISO code (km)
+const COUNTRY_COVERAGE_KM: Record<string, number> = {
+  RW: 170,  BY: 280, BI: 160, UG: 520, KE: 900, TZ: 1200, CD: 1800,
+  NG: 1050, GH: 480, ZA: 1800, ET: 1200, EG: 1600, MA: 700, SN: 480,
+  TN: 500,  DZ: 2400, LY: 1700, MZ: 1200, ZM: 1100, ZW: 750,
+  GB: 560,  DE: 480, FR: 580, ES: 600, IT: 620, NL: 200, BE: 180,
+  SE: 900,  NO: 1200, PL: 600, UA: 1100, TR: 1000,
+  US: 3000, CA: 3500, MX: 1400, BR: 4000, AR: 2500, CL: 1500,
+  AU: 3500, NZ: 900,
+  IN: 2500, CN: 5000, JP: 700, KR: 350, PK: 1500, BD: 450,
+  SA: 1800, AE: 350, IQ: 900, IR: 1800, SY: 650,
+  DEFAULT: 600,
+};
+
+function getCoverageRadius(iso: string): number {
+  return (COUNTRY_COVERAGE_KM[iso.toUpperCase()] ?? COUNTRY_COVERAGE_KM.DEFAULT) * 1000;
+}
+
+function makePhoneIcon(): L.DivIcon {
+  return L.divIcon({
+    className: "",
+    iconSize: [36, 36],
+    iconAnchor: [18, 18],
+    html: `
+      <div style="position:relative;width:36px;height:36px;display:flex;align-items:center;justify-content:center">
+        <div style="position:absolute;width:36px;height:36px;border-radius:50%;background:rgba(239,68,68,0.18);animation:ping 1.6s cubic-bezier(0,0,0.2,1) infinite"></div>
+        <div style="position:absolute;width:22px;height:22px;border-radius:50%;background:rgba(239,68,68,0.28);"></div>
+        <div style="position:relative;width:14px;height:14px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,0.5),0 2px 8px rgba(0,0,0,0.5)"></div>
+      </div>
+      <style>@keyframes ping{75%,100%{transform:scale(1.8);opacity:0}}</style>
+    `,
+  });
+}
+
+function makeUserIcon(): L.DivIcon {
+  return L.divIcon({
+    className: "",
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
+    html: `
+      <div style="position:relative;width:28px;height:28px;display:flex;align-items:center;justify-content:center">
+        <div style="position:absolute;width:28px;height:28px;border-radius:50%;background:rgba(34,197,94,0.18)"></div>
+        <div style="position:relative;width:12px;height:12px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,0.4),0 2px 6px rgba(0,0,0,0.4)"></div>
+      </div>
+    `,
+  });
+}
+
+const TILES = {
+  dark: {
+    url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+    label: "Dark",
+  },
+  satellite: {
+    url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    label: "Satellite",
+  },
+  streets: {
+    url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    label: "Streets",
+  },
+};
+
+type TileKey = keyof typeof TILES;
+
 function PhoneTrackMap({
   result, visitorLoc,
 }: {
@@ -500,60 +597,210 @@ function PhoneTrackMap({
 }) {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
+  const tileLayerRef = useRef<L.TileLayer | null>(null);
+  const [tileKey, setTileKey] = useState<TileKey>("dark");
+  const [coords, setCoords] = useState<string>("");
 
+  // Build / rebuild map on result change
   useEffect(() => {
     if (!mapRef.current) return;
     if (mapInstanceRef.current) { mapInstanceRef.current.remove(); mapInstanceRef.current = null; }
 
-    const map = L.map(mapRef.current, { zoomControl: false, attributionControl: false });
+    const map = L.map(mapRef.current, {
+      zoomControl: false,
+      attributionControl: true,
+      minZoom: 2,
+      maxZoom: 18,
+    });
     mapInstanceRef.current = map;
 
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { maxZoom: 19 }).addTo(map);
-    L.control.zoom({ position: "topright" }).addTo(map);
+    // Default tile
+    tileLayerRef.current = L.tileLayer(TILES.dark.url, { maxZoom: 18 }).addTo(map);
 
-    const bounds: L.LatLng[] = [];
+    // Controls
+    L.control.zoom({ position: "bottomright" }).addTo(map);
+    L.control.scale({ position: "bottomleft", imperial: false }).addTo(map);
 
-    // Target marker — country-level estimate
-    L.circleMarker([result.lat, result.lng], { radius: 12, fillColor: "#ef4444", color: "#ef4444", weight: 3, opacity: 1, fillOpacity: 0.7 })
-      .bindPopup(`<div style="font-family:monospace;font-size:11px;min-width:200px"><b style="color:#ef4444">● COUNTRY ESTIMATE</b><br>${result.phoneNumber}<br>${result.carrier}<br>${result.city}, ${result.country}<br><small style="color:#888">Country-level estimate — not real-time position</small></div>`)
+    // Live coord display
+    map.on("mousemove", (e) => {
+      setCoords(`${e.latlng.lat.toFixed(5)}°, ${e.latlng.lng.toFixed(5)}°`);
+    });
+    map.on("mouseout", () => setCoords(""));
+
+    const phoneLatLng = L.latLng(result.lat, result.lng);
+    const coverageRadius = getCoverageRadius(result.countryIso);
+    const accuracyRadius = 150_000; // 150 km — honest capital city uncertainty
+
+    // ── Coverage zone (outermost, semi-transparent blue) ──────────────────
+    L.circle(phoneLatLng, {
+      radius: coverageRadius,
+      color: "#3b82f6",
+      weight: 1.5,
+      opacity: 0.5,
+      fillColor: "#3b82f6",
+      fillOpacity: 0.04,
+      dashArray: "6 4",
+    })
+      .bindPopup(
+        `<div style="font-family:monospace;font-size:10px;color:#93c5fd;min-width:180px">
+          <b style="color:#60a5fa">▣ CARRIER COVERAGE ZONE</b><br>
+          ${result.carrier}<br>
+          ${result.technology}<br>
+          <span style="color:#6b7280">Approx. national coverage area</span>
+        </div>`
+      )
       .addTo(map);
-    // Uncertainty ring
-    L.circleMarker([result.lat, result.lng], { radius: 32, fillColor: "transparent", color: "#ef4444", weight: 1, opacity: 0.2 }).addTo(map);
-    bounds.push(L.latLng(result.lat, result.lng));
 
+    // ── Accuracy radius (150 km uncertainty for capital estimate) ─────────
+    L.circle(phoneLatLng, {
+      radius: accuracyRadius,
+      color: "#ef4444",
+      weight: 1.5,
+      opacity: 0.6,
+      fillColor: "#ef4444",
+      fillOpacity: 0.06,
+      dashArray: "4 4",
+    })
+      .bindPopup(
+        `<div style="font-family:monospace;font-size:10px;min-width:180px">
+          <b style="color:#f87171">◎ ACCURACY RADIUS — 150 km</b><br>
+          <span style="color:#6b7280">Number could be anywhere within this zone.<br>
+          Exact position unknown without carrier access.</span>
+        </div>`
+      )
+      .addTo(map);
+
+    // ── Phone marker ──────────────────────────────────────────────────────
+    L.marker(phoneLatLng, { icon: makePhoneIcon(), zIndexOffset: 1000 })
+      .bindPopup(
+        `<div style="font-family:monospace;font-size:10px;background:#111;color:#e5e7eb;padding:10px;border-radius:8px;min-width:220px;border:1px solid #374151">
+          <div style="color:#ef4444;font-weight:bold;margin-bottom:6px">📍 REGISTERED LOCATION</div>
+          <div style="color:#f9fafb;font-size:11px;margin-bottom:4px">${result.phoneNumber}</div>
+          <div style="color:#9ca3af">${result.carrier} · ${result.technology}</div>
+          <div style="color:#9ca3af">${result.city}, ${result.country} ${result.flag}</div>
+          <div style="color:#6b7280;margin-top:6px;font-size:9px">
+            ${result.lat.toFixed(4)}°, ${result.lng.toFixed(4)}°<br>
+            ⚠ Capital/city estimate — not real-time position
+          </div>
+        </div>`,
+        { maxWidth: 260 }
+      )
+      .addTo(map);
+
+    const bounds: L.LatLngExpression[] = [phoneLatLng];
+
+    // ── Your location ─────────────────────────────────────────────────────
     if (visitorLoc) {
-      L.circleMarker([visitorLoc.lat, visitorLoc.lng], { radius: 8, fillColor: "#22c55e", color: "#22c55e", weight: 2, opacity: 1, fillOpacity: 0.8 })
-        .bindPopup(`<div style="font-family:monospace;font-size:10px"><b style="color:#22c55e">● YOUR LOCATION</b><br>${visitorLoc.lat.toFixed(5)}°, ${visitorLoc.lng.toFixed(5)}°<br>±${Math.round(visitorLoc.accuracy)}m accuracy</div>`)
+      const userLatLng = L.latLng(visitorLoc.lat, visitorLoc.lng);
+      bounds.push(userLatLng);
+
+      // GPS accuracy ring
+      if (visitorLoc.accuracy < 100_000) {
+        L.circle(userLatLng, {
+          radius: visitorLoc.accuracy,
+          color: "#22c55e",
+          weight: 1,
+          opacity: 0.5,
+          fillColor: "#22c55e",
+          fillOpacity: 0.06,
+        }).addTo(map);
+      }
+
+      L.marker(userLatLng, { icon: makeUserIcon(), zIndexOffset: 900 })
+        .bindPopup(
+          `<div style="font-family:monospace;font-size:10px;background:#111;color:#e5e7eb;padding:10px;border-radius:8px;min-width:180px;border:1px solid #374151">
+            <div style="color:#22c55e;font-weight:bold;margin-bottom:6px">◉ YOUR LOCATION</div>
+            <div style="color:#9ca3af">${visitorLoc.lat.toFixed(5)}°, ${visitorLoc.lng.toFixed(5)}°</div>
+            <div style="color:#6b7280;font-size:9px;margin-top:4px">±${Math.round(visitorLoc.accuracy)}m GPS accuracy</div>
+          </div>`,
+          { maxWidth: 220 }
+        )
         .addTo(map);
-      L.circleMarker([visitorLoc.lat, visitorLoc.lng], { radius: 18, fillColor: "transparent", color: "#22c55e", weight: 1, opacity: 0.3 }).addTo(map);
-      L.polyline([[visitorLoc.lat, visitorLoc.lng], [result.lat, result.lng]], {
-        color: "#a3e635", weight: 1.5, dashArray: "4 6", opacity: 0.4,
+
+      // Dashed line between the two points
+      L.polyline([userLatLng, phoneLatLng], {
+        color: "#facc15",
+        weight: 1.5,
+        dashArray: "6 6",
+        opacity: 0.55,
       }).addTo(map);
-      bounds.push(L.latLng(visitorLoc.lat, visitorLoc.lng));
     }
 
-    if (bounds.length > 0) {
-      map.fitBounds(L.latLngBounds(bounds), { padding: [40, 40], maxZoom: 8 });
+    // Fit map to show both points (or just the phone + coverage zone)
+    if (bounds.length > 1) {
+      map.fitBounds(L.latLngBounds(bounds as L.LatLngExpression[]), {
+        padding: [60, 60],
+        maxZoom: 7,
+      });
+    } else {
+      // Zoom to show accuracy radius
+      map.fitBounds(
+        L.latLng(result.lat, result.lng).toBounds(accuracyRadius * 2.5),
+        { padding: [30, 30] }
+      );
     }
 
-    return () => { if (mapInstanceRef.current) { mapInstanceRef.current.remove(); mapInstanceRef.current = null; } };
+    return () => {
+      if (mapInstanceRef.current) { mapInstanceRef.current.remove(); mapInstanceRef.current = null; }
+    };
   }, [result, visitorLoc]);
 
+  // Swap tile layer when tileKey changes
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+    if (tileLayerRef.current) { tileLayerRef.current.remove(); }
+    tileLayerRef.current = L.tileLayer(TILES[tileKey].url, { maxZoom: 18 }).addTo(map);
+    tileLayerRef.current.bringToBack();
+  }, [tileKey]);
+
   return (
-    <div className="relative h-full w-full">
+    <div className="relative h-full w-full bg-[#0d1117]">
       <div ref={mapRef} className="h-full w-full" />
-      <div className="absolute top-3 left-3 z-[1000] space-y-1.5">
-        <div className="flex items-center gap-2 rounded-lg bg-background/90 border border-destructive/40 px-3 py-1.5">
-          <div className="h-2 w-2 rounded-full bg-destructive animate-pulse" />
-          <span className="font-mono text-[9px] font-bold text-destructive">COUNTRY ESTIMATE</span>
+
+      {/* Top-left header */}
+      <div className="absolute top-3 left-3 z-[1000] space-y-1.5 pointer-events-none">
+        <div className="flex items-center gap-2 rounded-lg bg-black/80 border border-red-500/40 px-3 py-1.5 backdrop-blur-sm">
+          <div className="h-2 w-2 rounded-full bg-red-500 animate-pulse" />
+          <div>
+            <p className="font-mono text-[9px] font-bold text-red-400 leading-none">{result.flag} {result.countryName.toUpperCase()}</p>
+            <p className="font-mono text-[8px] text-zinc-400 leading-none mt-0.5">{result.carrier} · {result.technology}</p>
+          </div>
         </div>
         {visitorLoc && (
-          <div className="flex items-center gap-2 rounded-lg bg-background/90 border border-success/40 px-3 py-1.5">
-            <div className="h-2 w-2 rounded-full bg-success" />
-            <span className="font-mono text-[9px] font-bold text-success">YOUR LOCATION</span>
+          <div className="flex items-center gap-2 rounded-lg bg-black/80 border border-green-500/40 px-3 py-1.5 backdrop-blur-sm">
+            <div className="h-2 w-2 rounded-full bg-green-500" />
+            <p className="font-mono text-[9px] font-bold text-green-400">YOUR LOCATION ACTIVE</p>
           </div>
         )}
       </div>
+
+      {/* Tile switcher — top right */}
+      <div className="absolute top-3 right-3 z-[1000] flex gap-1">
+        {(Object.keys(TILES) as TileKey[]).map((k) => (
+          <button
+            key={k}
+            onClick={() => setTileKey(k)}
+            className={cn(
+              "font-mono text-[9px] uppercase tracking-wider px-2 py-1 rounded-md border transition-all",
+              tileKey === k
+                ? "bg-primary border-primary text-primary-foreground"
+                : "bg-black/80 border-zinc-700/60 text-zinc-400 hover:text-zinc-200 hover:border-zinc-500"
+            )}
+          >
+            {TILES[k].label}
+          </button>
+        ))}
+      </div>
+
+      {/* Bottom coordinate bar */}
+      {coords && (
+        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-[1000] pointer-events-none">
+          <div className="rounded-md bg-black/85 border border-zinc-700/60 px-3 py-1 backdrop-blur-sm">
+            <p className="font-mono text-[9px] text-zinc-300">{coords}</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
