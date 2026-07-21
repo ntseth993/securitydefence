@@ -44,7 +44,8 @@ const Login = () => {
     if (error) {
       toast.error("Access denied — invalid credentials.");
     } else {
-      setStep("biometric");
+      toast.success("Access granted. Welcome, Operator.");
+      navigate("/");
     }
   };
 
