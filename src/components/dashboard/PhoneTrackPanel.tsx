@@ -14,19 +14,27 @@ type TracePhase = "idle" | "tracing" | "found" | "error";
 
 interface PhoneLookupResult {
   phoneNumber: string;
+  nationalFormat: string;
+  e164: string;
   countryCode: string;
   countryName: string;
   flag: string;
   carrier: string;
   network: string;
   technology: string;
+  numberType: string;
+  isMobile: boolean;
   city: string;
   region: string;
   country: string;
+  countryIso: string;
   lat: number;
   lng: number;
+  timezones: string[];
   localNumber: string;
   resolvedAt: string;
+  locationSource: string;
+  carrierSource: string;
 }
 
 const TRACE_STEPS = [
@@ -332,38 +340,43 @@ export const PhoneTrackPanel = () => {
                 <SectionCard title="Carrier & Network" icon={Wifi}>
                   <InfoRow label="Carrier" value={result.carrier} valueClass={netColor} />
                   <InfoRow label="Network" value={result.network} valueClass={netColor} />
-                  <InfoRow label="Technology" value={result.technology} />
-                  <InfoRow label="Country Code" value={result.countryCode} mono />
-                  <InfoRow label="Local Number" value={result.localNumber} mono />
+                  <InfoRow label="Technology" value={result.technology} valueClass="text-success" />
+                  <InfoRow label="Line Type" value={result.isMobile ? "Mobile" : result.numberType.replace(/-/g, " ")} />
+                  <InfoRow label="Source" value={result.carrierSource} valueClass="text-muted-foreground" />
                 </SectionCard>
 
                 <SectionCard title="Phone Number" icon={Phone}>
-                  <InfoRow label="E.164 Format" value={result.phoneNumber} mono />
+                  <InfoRow label="International" value={result.phoneNumber} mono />
+                  <InfoRow label="National" value={result.nationalFormat} mono />
+                  <InfoRow label="E.164" value={result.e164} mono />
+                  <InfoRow label="Country Code" value={`+${result.countryCode}`} mono />
                   <InfoRow label="Country" value={`${result.flag} ${result.countryName}`} />
-                  <InfoRow label="Type" value={result.network} />
-                  <InfoRow label="Resolved At" value={new Date(result.resolvedAt).toLocaleTimeString("en-US", { hour12: false })} />
+                  <InfoRow label="Resolved" value={new Date(result.resolvedAt).toLocaleTimeString("en-US", { hour12: false })} />
                 </SectionCard>
               </div>
 
               <div className="space-y-3">
-                <SectionCard title="Location Estimate" icon={MapPin}>
-                  <div className="mb-2 rounded-lg border border-warning/30 bg-warning/8 px-3 py-2 flex items-start gap-2">
-                    <Info className="h-3 w-3 text-warning shrink-0 mt-0.5" />
-                    <p className="font-mono text-[9px] text-warning leading-relaxed">
-                      Country-level estimate only. No real-time cell tower data is available without carrier API access.
+                <SectionCard title="Location" icon={MapPin}>
+                  <div className="mb-2 rounded-lg border border-info/30 bg-info/8 px-3 py-2 flex items-start gap-2">
+                    <Info className="h-3 w-3 text-info shrink-0 mt-0.5" />
+                    <p className="font-mono text-[9px] text-info leading-relaxed">
+                      {result.locationSource}
                     </p>
                   </div>
-                  <InfoRow label="Estimate" value={result.city} />
-                  <InfoRow label="Region" value={result.region} />
+                  <InfoRow label="City / Capital" value={result.city} valueClass="text-foreground" />
                   <InfoRow label="Country" value={`${result.flag} ${result.country}`} />
+                  <InfoRow label="ISO Code" value={result.countryIso} mono />
                   <InfoRow label="Latitude" value={`${result.lat.toFixed(4)}°`} mono />
                   <InfoRow label="Longitude" value={`${result.lng.toFixed(4)}°`} mono />
+                  {result.timezones.length > 0 && (
+                    <InfoRow label="Timezone" value={result.timezones[0]} />
+                  )}
                   {distanceKm !== null && (
-                    <div className="mt-1 rounded-lg border border-info/30 bg-info/8 px-3 py-2 flex items-center gap-2">
-                      <Navigation className="h-3.5 w-3.5 text-info shrink-0" />
+                    <div className="mt-1 rounded-lg border border-success/30 bg-success/8 px-3 py-2 flex items-center gap-2">
+                      <Navigation className="h-3.5 w-3.5 text-success shrink-0" />
                       <div>
                         <p className="font-mono text-[9px] text-muted-foreground">Distance from your location</p>
-                        <p className="font-mono text-[11px] font-bold text-info">
+                        <p className="font-mono text-[11px] font-bold text-success">
                           {distanceKm < 1 ? `${Math.round(distanceKm * 1000)} meters` : `${distanceKm.toFixed(2)} km`}
                         </p>
                       </div>
@@ -376,14 +389,16 @@ export const PhoneTrackPanel = () => {
                 {visitorLoc && (
                   <SectionCard title="Your Location" icon={Crosshair}>
                     <div className="rounded-lg border border-primary/30 bg-primary/8 px-3 py-2 mb-2">
-                      <p className="font-mono text-[9px] text-muted-foreground">Acquired via browser GPS</p>
+                      <p className="font-mono text-[9px] text-muted-foreground">
+                        {(visitorLoc as any).source === "ip" ? "IP geolocation (approx.)" : "Browser GPS"}
+                      </p>
                       <p className="font-mono text-[10px] font-bold text-primary">{visitorLoc.lat.toFixed(5)}°, {visitorLoc.lng.toFixed(5)}°</p>
                       <p className="font-mono text-[9px] text-muted-foreground">±{Math.round(visitorLoc.accuracy)}m</p>
                     </div>
                     {distanceKm !== null && (
                       <div className="flex items-center gap-2">
-                        <Navigation className="h-3 w-3 text-info shrink-0" />
-                        <span className="font-mono text-[10px] text-info">
+                        <Navigation className="h-3 w-3 text-success shrink-0" />
+                        <span className="font-mono text-[10px] text-success">
                           {distanceKm < 1 ? `${Math.round(distanceKm * 1000)}m away` : `${distanceKm.toFixed(2)}km away`}
                         </span>
                       </div>
@@ -392,18 +407,12 @@ export const PhoneTrackPanel = () => {
                 )}
 
                 <SectionCard title="Data Sources" icon={Globe}>
-                  <InfoRow label="Carrier lookup" value="awesome-phonenumber" valueClass="text-success" />
-                  <InfoRow label="Country prefix" value="ITU E.164 database" valueClass="text-success" />
-                  <InfoRow label="Location" value="Country capital estimate" valueClass="text-warning" />
+                  <InfoRow label="Number parsing" value="Google libphonenumber" valueClass="text-success" />
+                  <InfoRow label="Carrier lookup" value="ITU national prefix DB" valueClass="text-success" />
+                  <InfoRow label="Network tech" value="GSMA carrier records" valueClass="text-success" />
+                  <InfoRow label="Location" value="Country capital (ITU)" valueClass="text-warning" />
                   <InfoRow label="Cell tower" value="Not available" valueClass="text-muted-foreground" />
                   <InfoRow label="Call records" value="Not available" valueClass="text-muted-foreground" />
-                  <InfoRow label="SMS content" value="Not available" valueClass="text-muted-foreground" />
-                  <div className="mt-2 flex items-start gap-2 rounded-lg border border-border/50 bg-muted/30 px-2 py-2">
-                    <Info className="h-3 w-3 text-muted-foreground shrink-0 mt-0.5" />
-                    <p className="font-mono text-[9px] text-muted-foreground leading-relaxed">
-                      Real-time cell-tower triangulation, call records, and SMS content require carrier-level API access not available here.
-                    </p>
-                  </div>
                 </SectionCard>
               </div>
             </div>
