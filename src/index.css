@@ -156,6 +156,63 @@
   }
 }
 
+/* ── Hex grid pattern ──────────────────────────────────────── */
+.hex-grid {
+  background-image:
+    radial-gradient(circle, hsl(142 72% 48% / 0.12) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* ── Data stream columns ───────────────────────────────────── */
+@keyframes data-fall {
+  0%   { transform: translateY(-100%); opacity: 0; }
+  10%  { opacity: 1; }
+  90%  { opacity: 0.6; }
+  100% { transform: translateY(100vh); opacity: 0; }
+}
+.data-stream-col {
+  animation: data-fall linear infinite;
+}
+
+/* ── Node pulse ────────────────────────────────────────────── */
+@keyframes node-pulse {
+  0%   { box-shadow: 0 0 0 0 hsl(142 72% 48% / 0.5); }
+  70%  { box-shadow: 0 0 0 8px hsl(142 72% 48% / 0); }
+  100% { box-shadow: 0 0 0 0 hsl(142 72% 48% / 0); }
+}
+.node-pulse { animation: node-pulse 2.5s ease-out infinite; }
+
+/* ── Waveform bars ─────────────────────────────────────────── */
+@keyframes bar-wave {
+  0%, 100% { transform: scaleY(0.3); }
+  50%       { transform: scaleY(1); }
+}
+
+/* ── Horizontal scan sweep ─────────────────────────────────── */
+@keyframes h-scan {
+  0%   { transform: translateY(0%); opacity: 0.8; }
+  100% { transform: translateY(100vh); opacity: 0; }
+}
+.animate-h-scan {
+  animation: h-scan 4s linear infinite;
+}
+
+/* ── Corner bracket flicker ────────────────────────────────── */
+@keyframes flicker {
+  0%, 100% { opacity: 1; }
+  45%       { opacity: 0.7; }
+  46%       { opacity: 0.3; }
+  47%       { opacity: 0.9; }
+}
+.animate-flicker { animation: flicker 6s ease-in-out infinite; }
+
+/* ── Typewriter cursor ─────────────────────────────────────── */
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+.animate-blink { animation: blink 1s step-end infinite; }
+
 @keyframes pulse-alert {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.6; }
