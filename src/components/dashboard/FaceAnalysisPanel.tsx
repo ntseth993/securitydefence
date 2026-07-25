@@ -1,42 +1,107 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { Detection, persons } from "@/data/mockData";
-import { Brain, Scan, X, AlertTriangle, CheckCircle, User } from "lucide-react";
+import {
+  Brain, Scan, X, AlertTriangle, CheckCircle, User,
+  Shield, MapPin, Clock, Fingerprint, Activity,
+  ChevronRight, Zap, Radio, Network, Eye,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { BiometricScanner } from "@/components/login/BiometricScanner";
+import { FacialMesh, ConfidenceBar } from "./FacialRecognitionUI";
 
 interface FaceAnalysisPanelProps {
   detection: Detection | null;
   onClose: () => void;
 }
 
+/* ── Render AI markdown text ─────────────────────────────────────────── */
+const AnalysisText = ({ text, streaming }: { text: string; streaming: boolean }) => {
+  const sections = text.split(/(?=## )/g).filter(Boolean);
+  return (
+    <div className="space-y-4">
+      {sections.map((section, si) => {
+        const lines = section.split("\n");
+        const heading = lines[0].startsWith("## ") ? lines[0].slice(3).trim() : null;
+        const body = heading ? lines.slice(1) : lines;
+        return (
+          <div key={si} className="rounded-xl border border-white/6 bg-white/2 overflow-hidden">
+            {heading && (
+              <div className="flex items-center gap-2 border-b border-white/6 bg-white/3 px-4 py-2.5">
+                <ChevronRight className="h-3 w-3 text-primary/60 flex-shrink-0" />
+                <span className="font-mono text-[9px] font-bold uppercase tracking-[0.18em] text-primary/80">
+                  {heading}
+                </span>
+              </div>
+            )}
+            <div className="px-4 py-3 space-y-1.5">
+              {body.map((line, li) => {
+                if (!line.trim()) return null;
+                const boldKV = line.match(/^\*\*(.+?)\*\*:?\s*(.*)/);
+                if (boldKV) return (
+                  <div key={li} className="flex gap-2 items-start">
+                    <span className="font-mono text-[10px] font-bold text-foreground/90 whitespace-nowrap flex-shrink-0">{boldKV[1]}:</span>
+                    <span className="font-mono text-[10px] text-muted-foreground leading-relaxed">{boldKV[2]}</span>
+                  </div>
+                );
+                if (line.startsWith("- ")) return (
+                  <div key={li} className="flex items-start gap-2">
+                    <span className="text-primary/50 mt-0.5 flex-shrink-0">▸</span>
+                    <span className="font-mono text-[10px] text-muted-foreground leading-relaxed">{line.slice(2)}</span>
+                  </div>
+                );
+                return <p key={li} className="font-mono text-[10px] text-muted-foreground leading-relaxed">{line}</p>;
+              })}
+            </div>
+          </div>
+        );
+      })}
+      {streaming && <span className="inline-block h-3.5 w-1 rounded-sm bg-primary animate-pulse ml-0.5" />}
+    </div>
+  );
+};
+
+/* ══════════════════════════════════════════════════════════════════════ */
 export const FaceAnalysisPanel = ({ detection, onClose }: FaceAnalysisPanelProps) => {
-  const [analysis, setAnalysis] = useState("");
+  const [analysis,    setAnalysis]    = useState("");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [scanPhase,   setScanPhase]   = useState(0);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   const person = detection?.personId ? persons.find(p => p.id === detection.personId) : null;
+  const isFlagged = detection?.isFlagged ?? false;
+  const threatLevel = isFlagged ? "CRITICAL" : person?.criminalRecord ? "HIGH" : "LOW";
+  const threatColor = isFlagged ? "text-destructive" : person?.criminalRecord ? "text-warning" : "text-primary";
+  const threatBg = isFlagged ? "bg-destructive/10 border-destructive/30" : person?.criminalRecord ? "bg-warning/10 border-warning/30" : "bg-primary/10 border-primary/30";
+  const now = detection ? new Date(detection.timestamp).toLocaleString() : "";
+
+  useEffect(() => {
+    if (!isAnalyzing) return;
+    const id = setInterval(() => setScanPhase(p => (p + 1) % 4), 600);
+    return () => clearInterval(id);
+  }, [isAnalyzing]);
+
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+  }, [analysis]);
 
   const runAnalysis = useCallback(async () => {
     if (!detection) return;
-    setAnalysis("");
-    setIsAnalyzing(true);
+    setAnalysis(""); setIsAnalyzing(true);
 
     const detectionInfo = {
+      type: "person",
       person: person ? {
-        fullName: person.fullName,
-        nationalId: person.nationalId,
-        age: person.age,
-        gender: person.gender,
-        nationality: person.nationality,
-        address: person.address,
-        criminalRecord: person.criminalRecord,
-        isFlagged: person.isFlagged,
+        fullName: person.fullName, nationalId: person.nationalId,
+        age: person.age, gender: person.gender, nationality: person.nationality,
+        address: person.address, criminalRecord: person.criminalRecord, isFlagged: person.isFlagged,
       } : null,
       detection: {
         cameraLocation: detection.cameraLocation,
         timestamp: detection.timestamp,
         confidence: detection.confidence,
         matched: detection.matched,
-      }
+      },
     };
 
     try {
@@ -57,18 +122,16 @@ export const FaceAnalysisPanel = ({ detection, onClose }: FaceAnalysisPanelProps
       if (!reader) { setIsAnalyzing(false); return; }
 
       const decoder = new TextDecoder();
-      let buffer = "";
-      let fullText = "";
+      let buffer = "", fullText = "";
 
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
-
-        let newlineIdx: number;
-        while ((newlineIdx = buffer.indexOf("\n")) !== -1) {
-          let line = buffer.slice(0, newlineIdx);
-          buffer = buffer.slice(newlineIdx + 1);
+        let idx: number;
+        while ((idx = buffer.indexOf("\n")) !== -1) {
+          let line = buffer.slice(0, idx);
+          buffer = buffer.slice(idx + 1);
           if (line.endsWith("\r")) line = line.slice(0, -1);
           if (!line.startsWith("data: ")) continue;
           const json = line.slice(6).trim();
@@ -76,14 +139,11 @@ export const FaceAnalysisPanel = ({ detection, onClose }: FaceAnalysisPanelProps
           try {
             const parsed = JSON.parse(json);
             const content = parsed.choices?.[0]?.delta?.content;
-            if (content) {
-              fullText += content;
-              setAnalysis(fullText);
-            }
+            if (content) { fullText += content; setAnalysis(fullText); }
           } catch { /* partial */ }
         }
       }
-    } catch (e) {
+    } catch {
       toast.error("Failed to connect to AI service");
     }
     setIsAnalyzing(false);
@@ -92,87 +152,294 @@ export const FaceAnalysisPanel = ({ detection, onClose }: FaceAnalysisPanelProps
   if (!detection) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-end bg-background/80 backdrop-blur-sm" onClick={onClose}>
-      <div className="m-4 h-[calc(100vh-2rem)] w-full max-w-lg overflow-hidden rounded-xl border border-border bg-card shadow-2xl" onClick={e => e.stopPropagation()}>
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-border bg-muted px-4 py-3">
-          <div className="flex items-center gap-2">
-            <Brain className="h-4 w-4 text-info" />
-            <span className="font-mono text-xs font-semibold uppercase tracking-wider text-foreground">AI Face Analysis</span>
+    <div
+      className="fixed inset-0 z-50 flex items-stretch"
+      style={{ background: "rgba(5,8,9,0.92)", backdropFilter: "blur(12px)" }}
+      onClick={onClose}
+    >
+      <div className="flex h-full w-full" onClick={e => e.stopPropagation()}>
+
+        {/* ═══ LEFT — Scan Visualization ═══ */}
+        <div
+          className="relative flex w-[280px] shrink-0 flex-col overflow-hidden"
+          style={{ background: "linear-gradient(180deg,#060c0a,#050810)", borderRight: "1px solid rgba(255,255,255,0.06)" }}
+        >
+          <div className="absolute inset-0 hex-grid opacity-25 pointer-events-none" />
+
+          {/* Header */}
+          <div className={cn(
+            "relative z-10 flex items-center gap-2 border-b px-4 py-3",
+            isFlagged ? "border-destructive/30 bg-destructive/8" : "border-warning/20 bg-warning/4"
+          )}>
+            <Fingerprint className={cn("h-3.5 w-3.5", isFlagged ? "text-destructive" : "text-warning")} />
+            <span className="font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-foreground/80">
+              BIOMETRIC SCAN
+            </span>
+            <div className="ml-auto flex items-center gap-1.5">
+              <div className={cn("h-1.5 w-1.5 rounded-full", isAnalyzing ? "bg-destructive animate-pulse" : "bg-primary")} />
+              <span className={cn("font-mono text-[8px] uppercase", isAnalyzing ? "text-destructive" : "text-primary")}>
+                {isAnalyzing ? ["INIT","SCAN","PROC","LOCK"][scanPhase] : "LOCKED"}
+              </span>
+            </div>
           </div>
-          <button onClick={onClose} className="rounded p-1 text-muted-foreground hover:bg-secondary hover:text-foreground"><X className="h-4 w-4" /></button>
+
+          {/* Face scan */}
+          <div className="relative flex flex-1 items-center justify-center p-6">
+            <div className={cn(
+              "absolute inset-0 pointer-events-none",
+              isFlagged
+                ? "bg-[radial-gradient(ellipse_60%_60%_at_50%_50%,hsl(0_72%_51%/0.07),transparent)]"
+                : "bg-[radial-gradient(ellipse_60%_60%_at_50%_50%,hsl(38_92%_50%/0.07),transparent)]"
+            )} />
+
+            <div className="relative w-44 h-60">
+              <div className="absolute inset-0 rounded-xl border border-warning/20 overflow-hidden bg-black/40">
+                {person?.photoUrl && (
+                  <img src={person.photoUrl} alt={person.fullName} className="absolute inset-0 w-full h-full object-cover opacity-55" />
+                )}
+                <div className="absolute inset-0">
+                  <FacialMesh isScanning={isAnalyzing} />
+                </div>
+              </div>
+              {["tl","tr","bl","br"].map(pos => (
+                <span key={pos} className={cn(
+                  "absolute h-5 w-5 border-2",
+                  isFlagged ? "border-destructive" : "border-warning",
+                  pos === "tl" && "-left-1 -top-1 border-r-0 border-b-0 rounded-tl",
+                  pos === "tr" && "-right-1 -top-1 border-l-0 border-b-0 rounded-tr",
+                  pos === "bl" && "-left-1 -bottom-1 border-r-0 border-t-0 rounded-bl",
+                  pos === "br" && "-right-1 -bottom-1 border-l-0 border-t-0 rounded-br",
+                )} />
+              ))}
+              {isAnalyzing && (
+                <div className="absolute inset-0 overflow-hidden rounded-xl pointer-events-none">
+                  <div className="h-0.5 w-full bg-gradient-to-r from-transparent via-warning to-transparent animate-scan" />
+                </div>
+              )}
+            </div>
+
+            <div className="absolute bottom-4 left-4 right-4 flex justify-between rounded-lg border border-white/6 bg-black/50 backdrop-blur px-3 py-1.5">
+              <span className="font-mono text-[8px] text-warning/70">
+                {detection.isFlagged ? "⚠ FLAGGED" : "STATUS: OK"}
+              </span>
+              <span className="font-mono text-[8px] text-muted-foreground/60">
+                {new Date(detection.timestamp).toLocaleTimeString()}
+              </span>
+            </div>
+          </div>
+
+          {/* Confidence bars */}
+          <div className="relative z-10 space-y-3 border-t border-white/6 p-4">
+            <ConfidenceBar label="Match Confidence"  value={detection.confidence} color={detection.confidence >= 90 ? "success" : "warning"} />
+            <ConfidenceBar label="Facial Geometry"   value={Math.min(99.9, detection.confidence + 2.1)} color="warning" />
+            <ConfidenceBar label="Biometric Score"   value={Math.min(99.9, detection.confidence - 1.5)} color="info" />
+          </div>
         </div>
 
-        <div className="flex h-[calc(100%-52px)] flex-col overflow-y-auto">
-          {/* Person Info */}
-          <div className={cn("border-b border-border p-4", detection.isFlagged && "bg-alert/5")}>
-            <div className="flex items-start gap-3">
-              <div className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border", detection.isFlagged ? "border-alert/40 bg-alert/10" : "border-border bg-muted")}>
-                <User className={cn("h-6 w-6", detection.isFlagged ? "text-alert" : "text-muted-foreground")} />
+        {/* ═══ CENTER — Subject Data ═══ */}
+        <div
+          className="flex w-[250px] shrink-0 flex-col overflow-y-auto"
+          style={{ background: "#050a09", borderRight: "1px solid rgba(255,255,255,0.05)" }}
+        >
+          <div className="flex items-center gap-2 border-b border-white/5 px-4 py-3">
+            <User className="h-3.5 w-3.5 text-primary/50" />
+            <span className="font-mono text-[9px] font-bold uppercase tracking-[0.18em] text-primary/60">Subject Data</span>
+          </div>
+
+          <div className="flex-1 space-y-3 p-4">
+            {/* Identity */}
+            <div className="rounded-xl border border-white/6 bg-white/2 overflow-hidden">
+              <div className="flex items-center gap-2 border-b border-white/5 bg-white/2 px-3 py-2">
+                <Fingerprint className="h-3 w-3 text-warning/60" />
+                <span className="font-mono text-[8px] font-bold uppercase tracking-wider text-warning/60">Identity</span>
+              </div>
+              <div className="p-3 space-y-1.5">
+                <p className="font-mono text-xs font-bold text-foreground">
+                  {person?.fullName || "Unknown Person"}
+                </p>
+                {isFlagged && (
+                  <div className="flex items-center gap-1.5 rounded-md border border-destructive/30 bg-destructive/10 px-2 py-1">
+                    <AlertTriangle className="h-3 w-3 text-destructive flex-shrink-0" />
+                    <span className="font-mono text-[8px] font-bold uppercase text-destructive">FLAGGED</span>
+                  </div>
+                )}
+                {person && (
+                  <div className="space-y-1 pt-1">
+                    {[
+                      ["ID",      person.nationalId],
+                      ["Age",     `${person.age} yrs`],
+                      ["Gender",  person.gender],
+                      ["Nation",  person.nationality],
+                    ].map(([k, v]) => (
+                      <div key={k} className="flex items-center justify-between">
+                        <span className="font-mono text-[8px] text-muted-foreground/70 uppercase">{k}</span>
+                        <span className="font-mono text-[9px] text-foreground/80">{v}</span>
+                      </div>
+                    ))}
+                    <div className="pt-1 border-t border-white/5">
+                      <span className="font-mono text-[8px] text-muted-foreground/60">{person.address}</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Threat */}
+            <div className={cn("rounded-xl border overflow-hidden", isFlagged ? "border-destructive/30" : "border-border/40")}>
+              <div className="flex items-center gap-2 border-b border-white/5 bg-white/2 px-3 py-2">
+                <Shield className="h-3 w-3 text-destructive/60" />
+                <span className="font-mono text-[8px] font-bold uppercase tracking-wider text-destructive/60">Threat</span>
+              </div>
+              <div className="p-3">
+                <div className={cn("flex items-center justify-center rounded-lg border py-2.5 font-mono text-base font-black tracking-widest", threatBg, threatColor)}>
+                  {isFlagged && <AlertTriangle className="h-4 w-4 mr-2" />}
+                  {threatLevel}
+                </div>
+                {person?.criminalRecord && (
+                  <div className="mt-2 rounded-lg border border-destructive/20 bg-destructive/5 p-2">
+                    <p className="font-mono text-[8px] font-bold uppercase text-destructive mb-1">Criminal Record</p>
+                    <p className="font-mono text-[9px] text-destructive/70 leading-relaxed">{person.criminalRecord}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Location */}
+            <div className="rounded-xl border border-white/6 bg-white/2 overflow-hidden">
+              <div className="flex items-center gap-2 border-b border-white/5 bg-white/2 px-3 py-2">
+                <MapPin className="h-3 w-3 text-info/60" />
+                <span className="font-mono text-[8px] font-bold uppercase tracking-wider text-info/60">Location</span>
+              </div>
+              <div className="p-3 space-y-2">
+                <p className="font-mono text-[10px] font-semibold text-foreground/80">{detection.cameraLocation}</p>
+                <div className="flex items-center gap-1.5">
+                  <Clock className="h-3 w-3 text-muted-foreground/50" />
+                  <span className="font-mono text-[8px] text-muted-foreground/60">{now}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Detection metrics */}
+            <div className="rounded-xl border border-white/6 bg-white/2 overflow-hidden">
+              <div className="flex items-center gap-2 border-b border-white/5 bg-white/2 px-3 py-2">
+                <Activity className="h-3 w-3 text-primary/60" />
+                <span className="font-mono text-[8px] font-bold uppercase tracking-wider text-primary/60">Detection</span>
+              </div>
+              <div className="p-3 space-y-1.5">
+                {[
+                  ["Confidence",  `${detection.confidence}%`],
+                  ["Status",      detection.matched ? "MATCHED" : "PARTIAL"],
+                  ["Camera",      detection.cameraName],
+                ].map(([k, v]) => (
+                  <div key={k} className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[8px] text-muted-foreground/70 uppercase">{k}</span>
+                    <span className="font-mono text-[9px] text-foreground/80 truncate">{v}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ═══ RIGHT — AI Report ═══ */}
+        <div className="flex flex-1 flex-col overflow-hidden" style={{ background: "#050809" }}>
+
+          {/* Top bar */}
+          <div className="flex items-center justify-between border-b border-white/6 bg-black/20 px-5 py-3">
+            <div className="flex items-center gap-3">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-info/20 bg-info/10">
+                <Brain className="h-4 w-4 text-info" />
               </div>
               <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-bold text-foreground">{person?.fullName || "Unknown Person"}</h3>
-                  {detection.isFlagged && (
-                    <span className="inline-flex items-center gap-1 rounded-sm border border-alert/30 bg-alert/20 px-1.5 py-0.5 text-[9px] font-bold uppercase text-alert">
-                      <AlertTriangle className="h-3 w-3" /> FLAGGED
-                    </span>
-                  )}
-                </div>
-                {person && (
-                  <div className="mt-1 space-y-0.5 font-mono text-[11px] text-muted-foreground">
-                    <p>ID: {person.nationalId} • {person.age}y • {person.gender} • {person.nationality}</p>
-                    <p>📍 {detection.cameraLocation}</p>
-                    <p>🕐 {new Date(detection.timestamp).toLocaleString()}</p>
-                    <p>Confidence: <span className={cn("font-semibold", detection.confidence >= 90 ? "text-success" : "text-warning")}>{detection.confidence}%</span></p>
-                  </div>
-                )}
-                {person?.criminalRecord && (
-                  <div className="mt-2 rounded border border-alert/20 bg-alert/5 px-2 py-1">
-                    <p className="font-mono text-[10px] text-alert">⚠ {person.criminalRecord}</p>
-                  </div>
-                )}
+                <h2 className="font-mono text-sm font-black uppercase tracking-wider text-foreground">
+                  SUBJECT INTELLIGENCE REPORT
+                </h2>
+                <p className="font-mono text-[8px] text-muted-foreground/60">
+                  SENTINEL-AI · FACIAL RECOGNITION · {now}
+                </p>
               </div>
-            </div>
-          </div>
-
-          {/* Analyze Button */}
-          <div className="border-b border-border p-4">
-            <button
-              onClick={runAnalysis}
-              disabled={isAnalyzing}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-info px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-info-foreground transition-all hover:opacity-90 disabled:opacity-50 glow-blue"
-            >
-              {isAnalyzing ? (
-                <><Scan className="h-4 w-4 animate-spin" /> ANALYZING...</>
-              ) : (
-                <><Brain className="h-4 w-4" /> RUN AI ANALYSIS</>
+              {isFlagged && (
+                <div className="flex items-center gap-1.5 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-1.5 animate-pulse-alert">
+                  <AlertTriangle className="h-3 w-3 text-destructive" />
+                  <span className="font-mono text-[8px] font-bold uppercase tracking-wider text-destructive">THREAT FLAGGED</span>
+                </div>
               )}
-            </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <div className={cn(
+                "flex items-center gap-1.5 rounded-lg border px-3 py-1.5",
+                isAnalyzing ? "border-info/30 bg-info/8" : analysis ? "border-primary/30 bg-primary/8" : "border-border bg-muted/30"
+              )}>
+                {isAnalyzing ? (
+                  <><Scan className="h-3 w-3 text-info animate-spin" /><span className="font-mono text-[8px] font-bold uppercase text-info">Processing…</span></>
+                ) : analysis ? (
+                  <><CheckCircle className="h-3 w-3 text-primary" /><span className="font-mono text-[8px] font-bold uppercase text-primary">Report Ready</span></>
+                ) : (
+                  <><Eye className="h-3 w-3 text-muted-foreground" /><span className="font-mono text-[8px] uppercase text-muted-foreground">Standby</span></>
+                )}
+              </div>
+              <button
+                onClick={runAnalysis}
+                disabled={isAnalyzing}
+                className="flex items-center gap-1.5 rounded-lg border border-info/25 bg-info/8 px-3 py-1.5 font-mono text-[9px] font-bold uppercase tracking-wider text-info hover:bg-info/15 transition-all disabled:opacity-40"
+              >
+                <Zap className="h-3 w-3" />
+                {isAnalyzing ? "Running…" : "Run Analysis"}
+              </button>
+              <button
+                onClick={onClose}
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/6 text-muted-foreground hover:border-white/12 hover:text-foreground transition-all"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
           </div>
 
-          {/* Analysis Result */}
-          {analysis && (
-            <div className="flex-1 p-4">
-              <div className="rounded-lg border border-info/20 bg-info/5 p-4">
-                <div className="flex items-center gap-2 mb-3">
-                  <CheckCircle className="h-4 w-4 text-info" />
-                  <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-info">Analysis Complete</span>
+          {/* Analysis output */}
+          <div ref={scrollRef} className="flex-1 overflow-y-auto p-5">
+            {isAnalyzing && !analysis && (
+              <div className="flex flex-col items-center justify-center py-16 gap-4">
+                <div className="relative h-16 w-16">
+                  <div className="absolute inset-0 rounded-full border-2 border-info/20 animate-ping" />
+                  <div className="absolute inset-2 rounded-full border-2 border-info/40 animate-spin" style={{ animationDuration: "2s" }} />
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <Network className="h-6 w-6 text-info" />
+                  </div>
                 </div>
-                <div className="prose prose-sm prose-invert max-w-none font-mono text-xs leading-relaxed text-secondary-foreground [&_h2]:text-sm [&_h2]:font-bold [&_h2]:text-foreground [&_strong]:text-foreground [&_li]:text-secondary-foreground">
-                  {analysis.split('\n').map((line, i) => {
-                    if (line.startsWith('## ')) return <h2 key={i} className="mt-3 mb-1">{line.slice(3)}</h2>;
-                    if (line.startsWith('**') && line.endsWith('**')) return <p key={i} className="font-bold text-foreground mt-2">{line.slice(2, -2)}</p>;
-                    if (line.startsWith('- ')) return <li key={i} className="ml-4">{line.slice(2)}</li>;
-                    if (line.trim() === '') return <br key={i} />;
-                    return <p key={i}>{line}</p>;
-                  })}
-                  {isAnalyzing && <span className="inline-block h-3 w-1 animate-pulse bg-info ml-0.5" />}
+                <div className="text-center">
+                  <p className="font-mono text-sm font-bold text-info uppercase tracking-wider">
+                    {["Initializing AI Engine…","Querying Intelligence DB…","Processing Biometrics…","Compiling Report…"][scanPhase]}
+                  </p>
+                  <p className="font-mono text-[9px] text-muted-foreground mt-1">SENTINEL-AI · GEMINI-2.0 · ANALYZING</p>
+                </div>
+                <div className="w-48 h-1 rounded-full bg-muted overflow-hidden">
+                  <div className="h-full bg-info/60 rounded-full" style={{ width: `${(scanPhase + 1) * 25}%`, transition: "width 0.6s ease" }} />
                 </div>
               </div>
-            </div>
-          )}
+            )}
+
+            {analysis && <AnalysisText text={analysis} streaming={isAnalyzing} />}
+
+            {!isAnalyzing && !analysis && (
+              <div className="flex flex-col items-center justify-center py-20 gap-3 opacity-40">
+                <Brain className="h-10 w-10 text-muted-foreground" />
+                <p className="font-mono text-xs text-muted-foreground uppercase tracking-wider">
+                  Click Run Analysis to begin
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Bottom bar */}
+          <div className="flex items-center gap-3 border-t border-white/5 bg-black/20 px-5 py-2.5">
+            <Radio className="h-3 w-3 text-primary/40 animate-pulse" />
+            <span className="font-mono text-[8px] text-muted-foreground/50">SENTINEL-AI v4.2 · ENCRYPTED CHANNEL · AES-256</span>
+            <div className="flex-1" />
+            <span className="font-mono text-[8px] text-muted-foreground/40">{detection.cameraLocation}</span>
+          </div>
         </div>
+
       </div>
     </div>
   );

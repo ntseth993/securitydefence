@@ -1,9 +1,13 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { DetectedObject, persons, getVehicleImage } from "@/data/mockData";
-import { Brain, Scan, X, AlertTriangle, CheckCircle, User, Car, CreditCard, Shield, Fingerprint, MapPin, Clock, Target, Radio } from "lucide-react";
+import {
+  Brain, Scan, X, AlertTriangle, CheckCircle, Car, CreditCard,
+  Shield, Fingerprint, MapPin, Clock, Target, Radio, Zap,
+  Eye, Activity, Database, Network, ChevronRight,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { FacialMesh, ConfidenceBar, DataReadout } from "./FacialRecognitionUI";
+import { FacialMesh, ConfidenceBar } from "./FacialRecognitionUI";
 
 interface ObjectAnalysisPanelProps {
   object: DetectedObject | null;
@@ -11,14 +15,105 @@ interface ObjectAnalysisPanelProps {
   onClose: () => void;
 }
 
+/* ── Render AI markdown text beautifully ─────────────────────────────── */
+const AnalysisText = ({ text, streaming }: { text: string; streaming: boolean }) => {
+  const sections = text.split(/(?=## )/g).filter(Boolean);
+  return (
+    <div className="space-y-4">
+      {sections.map((section, si) => {
+        const lines = section.split("\n");
+        const heading = lines[0].startsWith("## ") ? lines[0].slice(3).trim() : null;
+        const body = heading ? lines.slice(1) : lines;
+        return (
+          <div key={si} className={cn(
+            "rounded-xl border overflow-hidden",
+            "border-white/6 bg-white/2"
+          )}>
+            {heading && (
+              <div className="flex items-center gap-2 border-b border-white/6 bg-white/3 px-4 py-2.5">
+                <ChevronRight className="h-3 w-3 text-primary/60 flex-shrink-0" />
+                <span className="font-mono text-[9px] font-bold uppercase tracking-[0.18em] text-primary/80">
+                  {heading}
+                </span>
+              </div>
+            )}
+            <div className="px-4 py-3 space-y-1.5">
+              {body.map((line, li) => {
+                if (!line.trim()) return null;
+                // Bold key: value pattern
+                const boldKV = line.match(/^\*\*(.+?)\*\*:?\s*(.*)/);
+                if (boldKV) {
+                  return (
+                    <div key={li} className="flex gap-2 items-start">
+                      <span className="font-mono text-[10px] font-bold text-foreground/90 whitespace-nowrap flex-shrink-0">
+                        {boldKV[1]}:
+                      </span>
+                      <span className="font-mono text-[10px] text-muted-foreground leading-relaxed">
+                        {boldKV[2]}
+                      </span>
+                    </div>
+                  );
+                }
+                // List item
+                if (line.startsWith("- ")) {
+                  return (
+                    <div key={li} className="flex items-start gap-2">
+                      <span className="text-primary/50 mt-0.5 flex-shrink-0">▸</span>
+                      <span className="font-mono text-[10px] text-muted-foreground leading-relaxed">{line.slice(2)}</span>
+                    </div>
+                  );
+                }
+                return (
+                  <p key={li} className="font-mono text-[10px] text-muted-foreground leading-relaxed">{line}</p>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+      {streaming && (
+        <span className="inline-block h-3.5 w-1 rounded-sm bg-primary animate-pulse ml-0.5" />
+      )}
+    </div>
+  );
+};
+
+/* ══════════════════════════════════════════════════════════════════════════ */
 export const ObjectAnalysisPanel = ({ object, cameraLocation, onClose }: ObjectAnalysisPanelProps) => {
-  const [analysis, setAnalysis] = useState("");
+  const [analysis, setAnalysis]   = useState("");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [autoStarted, setAutoStarted] = useState<string | null>(null);
+  const [scanPhase, setScanPhase] = useState(0);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
-  const person = object?.personId ? persons.find(p => p.id === object.personId) : null;
+  const person   = object?.personId ? persons.find(p => p.id === object.personId) : null;
   const isFlagged = person?.isFlagged ?? false;
+  const isPerson  = object?.type === "person";
+  const isVehicle = object?.type === "vehicle";
 
+  const threatLevel = isFlagged ? "CRITICAL" : person?.criminalRecord ? "HIGH" : "LOW";
+  const threatColor =
+    isFlagged ? "text-destructive" :
+    person?.criminalRecord ? "text-warning" :
+    "text-primary";
+  const threatBg =
+    isFlagged ? "bg-destructive/10 border-destructive/30" :
+    person?.criminalRecord ? "bg-warning/10 border-warning/30" :
+    "bg-primary/10 border-primary/30";
+
+  /* ── Scan phase animation ─────────────────────────────────────────────── */
+  useEffect(() => {
+    if (!isAnalyzing) return;
+    const id = setInterval(() => setScanPhase(p => (p + 1) % 4), 600);
+    return () => clearInterval(id);
+  }, [isAnalyzing]);
+
+  /* ── Auto-scroll analysis output ─────────────────────────────────────── */
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+  }, [analysis]);
+
+  /* ── Run analysis ─────────────────────────────────────────────────────── */
   const runAnalysis = useCallback(async () => {
     if (!object) return;
     setAnalysis("");
@@ -35,6 +130,7 @@ export const ObjectAnalysisPanel = ({ object, cameraLocation, onClose }: ObjectA
       } : null,
       vehicle: object.vehicleType ? { type: object.vehicleType, color: object.vehicleColor } : null,
       plate: object.plateNumber || null,
+      plateNumber: object.plateNumber || null,
     };
 
     try {
@@ -62,10 +158,10 @@ export const ObjectAnalysisPanel = ({ object, cameraLocation, onClose }: ObjectA
         const { done, value } = await reader.read();
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
-        let newlineIdx: number;
-        while ((newlineIdx = buffer.indexOf("\n")) !== -1) {
-          let line = buffer.slice(0, newlineIdx);
-          buffer = buffer.slice(newlineIdx + 1);
+        let idx: number;
+        while ((idx = buffer.indexOf("\n")) !== -1) {
+          let line = buffer.slice(0, idx);
+          buffer = buffer.slice(idx + 1);
           if (line.endsWith("\r")) line = line.slice(0, -1);
           if (!line.startsWith("data: ")) continue;
           const json = line.slice(6).trim();
@@ -83,105 +179,144 @@ export const ObjectAnalysisPanel = ({ object, cameraLocation, onClose }: ObjectA
     setIsAnalyzing(false);
   }, [object, person, cameraLocation]);
 
+  /* ── Auto-start ───────────────────────────────────────────────────────── */
   const currentId = object?.id ?? null;
   if (currentId && currentId !== autoStarted && !isAnalyzing) {
     setAutoStarted(currentId);
     setAnalysis("");
-    setTimeout(() => runAnalysis(), 100);
+    setTimeout(() => runAnalysis(), 80);
   }
 
   if (!object) return null;
 
-  const isPerson = object.type === 'person';
-  const isVehicle = object.type === 'vehicle';
-  const typeLabel = isPerson ? 'SUBJECT' : isVehicle ? 'VEHICLE' : 'LICENSE PLATE';
-  const now = new Date().toLocaleTimeString('en-US', { hour12: false });
-  const threatLevel = isFlagged ? 'CRITICAL' : person?.criminalRecord ? 'HIGH' : 'LOW';
-  const threatColor = isFlagged ? 'text-alert' : person?.criminalRecord ? 'text-warning' : 'text-success';
+  const typeLabel = isPerson ? "SUBJECT" : isVehicle ? "VEHICLE" : "PLATE";
+  const now = new Date().toLocaleString();
 
   return (
-    <div className="fixed inset-0 z-50 flex bg-background/95 backdrop-blur-md" onClick={onClose}>
-      <div className="flex h-full w-full" onClick={e => e.stopPropagation()}>
-        
-        {/* LEFT PANEL — Face/Object Visualization */}
-        <div className="flex w-[360px] shrink-0 flex-col border-r border-border bg-background">
-          {/* Header bar */}
-          <div className={cn("flex items-center gap-2 border-b px-4 py-2", isFlagged ? "border-alert/50 bg-alert/10" : "border-warning/30 bg-warning/5")}>
-            <Target className={cn("h-4 w-4", isFlagged ? "text-alert" : "text-warning")} />
-            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-warning">
-              {isPerson ? "BIOMETRIC SCAN" : isVehicle ? "VEHICLE ID" : "PLATE RECOGNITION"}
+    <div
+      className="fixed inset-0 z-50 flex items-stretch"
+      style={{ background: "rgba(5,8,9,0.92)", backdropFilter: "blur(12px)" }}
+      onClick={onClose}
+    >
+      <div
+        className="flex h-full w-full"
+        style={{ maxWidth: "100vw" }}
+        onClick={e => e.stopPropagation()}
+      >
+
+        {/* ═══════════════════════════════════════════════════
+            LEFT — Scan Visualization
+        ════════════════════════════════════════════════════ */}
+        <div
+          className="relative flex w-[300px] shrink-0 flex-col overflow-hidden"
+          style={{ background: "linear-gradient(180deg, #060c0a 0%, #050810 100%)", borderRight: "1px solid rgba(255,255,255,0.06)" }}
+        >
+          {/* Hex grid bg */}
+          <div className="absolute inset-0 hex-grid opacity-30 pointer-events-none" />
+
+          {/* Header chip */}
+          <div className={cn(
+            "relative z-10 flex items-center gap-2 border-b px-4 py-3",
+            isFlagged ? "border-destructive/30 bg-destructive/8" : "border-warning/20 bg-warning/4"
+          )}>
+            <Target className={cn("h-3.5 w-3.5", isFlagged ? "text-destructive" : "text-warning")} />
+            <span className="font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-foreground/80">
+              {isPerson ? "BIOMETRIC SCAN" : isVehicle ? "VEHICLE IDENT" : "PLATE RECOGNITION"}
             </span>
-            <div className="ml-auto flex items-center gap-1">
-              <Radio className={cn("h-3 w-3", isAnalyzing ? "text-alert animate-pulse" : "text-success")} />
-              <span className={cn("font-mono text-[8px] uppercase", isAnalyzing ? "text-alert" : "text-success")}>
-                {isAnalyzing ? "SCANNING" : "LOCKED"}
+            <div className="ml-auto flex items-center gap-1.5">
+              <div className={cn("h-1.5 w-1.5 rounded-full", isAnalyzing ? "bg-destructive animate-pulse" : "bg-primary")} />
+              <span className={cn("font-mono text-[8px] uppercase tracking-wider", isAnalyzing ? "text-destructive" : "text-primary")}>
+                {isAnalyzing ? ["INIT", "SCAN", "PROC", "LOCK"][scanPhase] : "LOCKED"}
               </span>
             </div>
           </div>
 
-          {/* Face mesh / Object visual */}
-          <div className="relative flex-1 flex items-center justify-center bg-background p-6">
-            {/* Background grid */}
-            <div className="absolute inset-0 opacity-10" style={{
-              backgroundImage: 'linear-gradient(hsl(52 100% 50% / 0.3) 1px, transparent 1px), linear-gradient(90deg, hsl(52 100% 50% / 0.3) 1px, transparent 1px)',
-              backgroundSize: '20px 20px'
-            }} />
-            
+          {/* Scan area */}
+          <div className="relative flex flex-1 items-center justify-center p-6">
+            {/* Radial glow */}
+            <div className={cn(
+              "absolute inset-0 pointer-events-none",
+              isFlagged
+                ? "bg-[radial-gradient(ellipse_60%_60%_at_50%_50%,hsl(0_72%_51%/0.08),transparent)]"
+                : "bg-[radial-gradient(ellipse_60%_60%_at_50%_50%,hsl(38_92%_50%/0.08),transparent)]"
+            )} />
+
             {isPerson ? (
-              <div className="relative w-48 h-64">
-                {/* Person photo with mesh overlay */}
-                <div className="absolute inset-0 rounded-lg border border-warning/30 bg-warning/5 overflow-hidden">
+              <div className="relative w-44 h-60">
+                <div className="absolute inset-0 rounded-xl border border-warning/25 overflow-hidden bg-black/40">
                   {person?.photoUrl && (
-                    <img src={person.photoUrl} alt={person.fullName} className="absolute inset-0 w-full h-full object-cover opacity-70" />
+                    <img src={person.photoUrl} alt={person.fullName} className="absolute inset-0 w-full h-full object-cover opacity-60" />
                   )}
                   <div className="absolute inset-0">
                     <FacialMesh isScanning={isAnalyzing} />
                   </div>
                 </div>
-                {/* Scan frame corners */}
-                <span className="absolute -left-1 -top-1 h-4 w-4 border-l-2 border-t-2 border-warning" />
-                <span className="absolute -right-1 -top-1 h-4 w-4 border-r-2 border-t-2 border-warning" />
-                <span className="absolute -bottom-1 -left-1 h-4 w-4 border-b-2 border-l-2 border-warning" />
-                <span className="absolute -bottom-1 -right-1 h-4 w-4 border-b-2 border-r-2 border-warning" />
+                {/* Animated corners */}
+                {["tl","tr","bl","br"].map(pos => (
+                  <span
+                    key={pos}
+                    className={cn(
+                      "absolute h-5 w-5 border-2",
+                      isFlagged ? "border-destructive" : "border-warning",
+                      pos === "tl" && "-left-1 -top-1 border-r-0 border-b-0 rounded-tl",
+                      pos === "tr" && "-right-1 -top-1 border-l-0 border-b-0 rounded-tr",
+                      pos === "bl" && "-left-1 -bottom-1 border-r-0 border-t-0 rounded-bl",
+                      pos === "br" && "-right-1 -bottom-1 border-l-0 border-t-0 rounded-br",
+                    )}
+                    style={isAnalyzing ? { animation: "flicker 2s ease-in-out infinite" } : {}}
+                  />
+                ))}
+                {/* Scan line overlay */}
+                {isAnalyzing && (
+                  <div className="absolute inset-0 overflow-hidden rounded-xl pointer-events-none">
+                    <div className="h-0.5 w-full bg-gradient-to-r from-transparent via-warning to-transparent animate-scan" />
+                  </div>
+                )}
               </div>
             ) : (
-              <div className="relative flex h-40 w-56 items-center justify-center rounded-lg border-2 border-warning/40 overflow-hidden">
+              <div className="relative w-52 h-36 rounded-xl overflow-hidden border border-warning/25">
                 <img
                   src={getVehicleImage(object.vehicleType)}
-                  alt={object.vehicleType || object.label}
-                  className="absolute inset-0 w-full h-full object-cover opacity-70"
+                  alt={object.vehicleType || "vehicle"}
+                  className="absolute inset-0 w-full h-full object-cover opacity-55"
                 />
-                {/* Scan overlay grid */}
-                <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-background/40" />
-                {isVehicle ? <Car className="relative z-10 h-12 w-12 text-warning/80 drop-shadow-lg" /> : <CreditCard className="relative z-10 h-10 w-10 text-warning/80 drop-shadow-lg" />}
-                <span className="absolute -left-1 -top-1 h-4 w-4 border-l-2 border-t-2 border-warning" />
-                <span className="absolute -right-1 -top-1 h-4 w-4 border-r-2 border-t-2 border-warning" />
-                <span className="absolute -bottom-1 -left-1 h-4 w-4 border-b-2 border-l-2 border-warning" />
-                <span className="absolute -bottom-1 -right-1 h-4 w-4 border-b-2 border-r-2 border-warning" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/30" />
+                {isVehicle
+                  ? <Car className="relative z-10 h-10 w-10 text-warning/70 m-auto drop-shadow-lg" style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%,-50%)" }} />
+                  : <CreditCard className="relative z-10 h-9 w-9 text-warning/70 drop-shadow-lg" style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%,-50%)" }} />
+                }
+                {/* Corner brackets */}
+                {["tl","tr","bl","br"].map(pos => (
+                  <span key={pos} className={cn(
+                    "absolute h-4 w-4 border-2 border-warning",
+                    pos === "tl" && "-left-0.5 -top-0.5 border-r-0 border-b-0",
+                    pos === "tr" && "-right-0.5 -top-0.5 border-l-0 border-b-0",
+                    pos === "bl" && "-left-0.5 -bottom-0.5 border-r-0 border-t-0",
+                    pos === "br" && "-right-0.5 -bottom-0.5 border-l-0 border-t-0",
+                  )} />
+                ))}
                 {isAnalyzing && (
-                  <div className="absolute inset-0 overflow-hidden rounded-lg">
-                    <div className="h-0.5 w-full bg-warning/60 animate-scan" />
+                  <div className="absolute inset-0 overflow-hidden pointer-events-none">
+                    <div className="h-0.5 w-full bg-gradient-to-r from-transparent via-warning/70 to-transparent animate-scan" />
                   </div>
                 )}
               </div>
             )}
 
-            {/* Bottom readout */}
-            <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between rounded bg-background/80 px-3 py-1.5 backdrop-blur-sm border border-warning/20">
-              <span className="font-mono text-[9px] text-warning">
-                ID: {object.id.toUpperCase()}
-              </span>
-              <span className="font-mono text-[9px] text-muted-foreground">{now}</span>
+            {/* Object ID */}
+            <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between rounded-lg border border-white/6 bg-black/50 backdrop-blur px-3 py-1.5">
+              <span className="font-mono text-[8px] text-warning/70">ID: {object.id.toUpperCase()}</span>
+              <span className="font-mono text-[8px] text-muted-foreground/60">{new Date().toLocaleTimeString()}</span>
             </div>
           </div>
 
           {/* Confidence bars */}
-          <div className="border-t border-border p-4 space-y-2.5">
+          <div className="relative z-10 space-y-3 border-t border-white/6 p-4">
             <ConfidenceBar label="Match Confidence" value={object.confidence} color={object.confidence >= 90 ? "success" : "warning"} />
             {isPerson && (
               <>
                 <ConfidenceBar label="Facial Geometry" value={Math.min(99.9, object.confidence + 2.3)} color="warning" />
-                <ConfidenceBar label="Biometric Score" value={Math.min(99.9, object.confidence - 1.7)} color="info" />
+                <ConfidenceBar label="Biometric Score"  value={Math.min(99.9, object.confidence - 1.7)} color="info" />
               </>
             )}
             {isVehicle && (
@@ -190,147 +325,269 @@ export const ObjectAnalysisPanel = ({ object, cameraLocation, onClose }: ObjectA
           </div>
         </div>
 
-        {/* RIGHT PANEL — Data & Intelligence */}
-        <div className="flex flex-1 flex-col overflow-hidden">
+        {/* ═══════════════════════════════════════════════════
+            CENTER — Identity & Threat Data
+        ════════════════════════════════════════════════════ */}
+        <div
+          className="flex w-[260px] shrink-0 flex-col overflow-y-auto"
+          style={{ background: "#050a09", borderRight: "1px solid rgba(255,255,255,0.05)" }}
+        >
+          {/* Type label */}
+          <div className="flex items-center gap-2 border-b border-white/5 px-4 py-3">
+            <Database className="h-3.5 w-3.5 text-primary/50" />
+            <span className="font-mono text-[9px] font-bold uppercase tracking-[0.18em] text-primary/60">
+              {typeLabel} DATA
+            </span>
+          </div>
+
+          <div className="flex-1 space-y-3 p-4">
+
+            {/* Identity card */}
+            <div className="rounded-xl border border-white/6 bg-white/2 overflow-hidden">
+              <div className="flex items-center gap-2 border-b border-white/5 bg-white/2 px-3 py-2">
+                <Fingerprint className="h-3 w-3 text-warning/60" />
+                <span className="font-mono text-[8px] font-bold uppercase tracking-wider text-warning/60">Identity</span>
+              </div>
+              <div className="p-3 space-y-1.5">
+                <p className="font-mono text-xs font-bold text-foreground leading-tight">
+                  {person?.fullName || object.plateNumber ||
+                    `${object.vehicleColor || ""} ${object.vehicleType || object.label}`.trim() || "Unknown"}
+                </p>
+                {person && (
+                  <div className="space-y-1 pt-1">
+                    {[
+                      ["ID", person.nationalId],
+                      ["Age", `${person.age} yrs`],
+                      ["Gender", person.gender],
+                      ["Nation", person.nationality],
+                    ].map(([k, v]) => (
+                      <div key={k} className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[8px] text-muted-foreground/70 uppercase">{k}</span>
+                        <span className="font-mono text-[9px] text-foreground/80">{v}</span>
+                      </div>
+                    ))}
+                    <div className="pt-1 border-t border-white/5">
+                      <span className="font-mono text-[8px] text-muted-foreground/60">
+                        {person.address}
+                      </span>
+                    </div>
+                  </div>
+                )}
+                {object.plateNumber && (
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-[8px] text-muted-foreground/70 uppercase">Plate</span>
+                    <span className="font-mono text-[9px] font-bold text-warning">{object.plateNumber}</span>
+                  </div>
+                )}
+                {object.vehicleType && (
+                  <>
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-[8px] text-muted-foreground/70 uppercase">Type</span>
+                      <span className="font-mono text-[9px] text-foreground/80">{object.vehicleType}</span>
+                    </div>
+                    {object.vehicleColor && (
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono text-[8px] text-muted-foreground/70 uppercase">Color</span>
+                        <span className="font-mono text-[9px] text-foreground/80">{object.vehicleColor}</span>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* Threat level */}
+            <div className={cn("rounded-xl border overflow-hidden", isFlagged ? "border-destructive/30" : "border-border/40")}>
+              <div className="flex items-center gap-2 border-b border-white/5 bg-white/2 px-3 py-2">
+                <Shield className="h-3 w-3 text-destructive/60" />
+                <span className="font-mono text-[8px] font-bold uppercase tracking-wider text-destructive/60">Threat Level</span>
+              </div>
+              <div className="p-3">
+                <div className={cn(
+                  "flex items-center justify-center rounded-lg border py-2.5 font-mono text-base font-black tracking-widest",
+                  threatBg, threatColor
+                )}>
+                  {isFlagged && <AlertTriangle className="h-4 w-4 mr-2 flex-shrink-0" />}
+                  {threatLevel}
+                </div>
+                {person?.criminalRecord && (
+                  <div className="mt-2 rounded-lg border border-destructive/20 bg-destructive/5 p-2">
+                    <p className="font-mono text-[8px] font-bold uppercase text-destructive mb-1">Criminal Record</p>
+                    <p className="font-mono text-[9px] text-destructive/70 leading-relaxed">{person.criminalRecord}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Location */}
+            <div className="rounded-xl border border-white/6 bg-white/2 overflow-hidden">
+              <div className="flex items-center gap-2 border-b border-white/5 bg-white/2 px-3 py-2">
+                <MapPin className="h-3 w-3 text-info/60" />
+                <span className="font-mono text-[8px] font-bold uppercase tracking-wider text-info/60">Location</span>
+              </div>
+              <div className="p-3 space-y-2">
+                <p className="font-mono text-[10px] font-semibold text-foreground/80">{cameraLocation}</p>
+                <div className="flex items-center gap-1.5">
+                  <Clock className="h-3 w-3 text-muted-foreground/50" />
+                  <span className="font-mono text-[8px] text-muted-foreground/60">{now}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Detection metrics */}
+            <div className="rounded-xl border border-white/6 bg-white/2 overflow-hidden">
+              <div className="flex items-center gap-2 border-b border-white/5 bg-white/2 px-3 py-2">
+                <Activity className="h-3 w-3 text-primary/60" />
+                <span className="font-mono text-[8px] font-bold uppercase tracking-wider text-primary/60">Detection</span>
+              </div>
+              <div className="p-3 space-y-1.5">
+                {[
+                  ["Confidence",   `${object.confidence.toFixed(1)}%`],
+                  ["Camera Type",  "CCTV-HD"],
+                  ["Frame Rate",   "30 FPS"],
+                  ["Resolution",   "1920×1080"],
+                ].map(([k, v]) => (
+                  <div key={k} className="flex items-center justify-between">
+                    <span className="font-mono text-[8px] text-muted-foreground/70 uppercase">{k}</span>
+                    <span className="font-mono text-[9px] text-foreground/80">{v}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ═══════════════════════════════════════════════════
+            RIGHT — AI Intelligence Report
+        ════════════════════════════════════════════════════ */}
+        <div className="flex flex-1 flex-col overflow-hidden" style={{ background: "#050809" }}>
+
           {/* Top bar */}
-          <div className="flex items-center justify-between border-b border-border bg-card px-5 py-3">
+          <div className="flex items-center justify-between border-b border-white/6 bg-black/20 px-5 py-3">
             <div className="flex items-center gap-3">
-              <Brain className="h-5 w-5 text-info" />
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-info/20 bg-info/10">
+                <Brain className="h-4 w-4 text-info" />
+              </div>
               <div>
-                <h2 className="font-mono text-sm font-bold uppercase tracking-wider text-foreground">
+                <h2 className="font-mono text-sm font-black uppercase tracking-wider text-foreground">
                   {typeLabel} INTELLIGENCE REPORT
                 </h2>
-                <p className="font-mono text-[9px] text-muted-foreground">
-                  SENTINEL-AI • CLASSIFICATION: {isFlagged ? "RESTRICTED" : "STANDARD"}
+                <p className="font-mono text-[8px] text-muted-foreground/60">
+                  SENTINEL-AI · {isFlagged ? "CLASSIFICATION: RESTRICTED" : "CLASSIFICATION: STANDARD"} · {now}
                 </p>
               </div>
               {isFlagged && (
-                <span className="flex items-center gap-1 rounded border border-alert/50 bg-alert/20 px-2 py-1 font-mono text-[9px] font-bold text-alert animate-pulse-alert">
-                  <AlertTriangle className="h-3.5 w-3.5" /> THREAT FLAGGED
-                </span>
+                <div className="flex items-center gap-1.5 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-1.5 animate-pulse-alert">
+                  <AlertTriangle className="h-3 w-3 text-destructive" />
+                  <span className="font-mono text-[8px] font-bold uppercase tracking-wider text-destructive">THREAT FLAGGED</span>
+                </div>
               )}
             </div>
+
             <div className="flex items-center gap-2">
-              {!isAnalyzing && (
-                <button onClick={runAnalysis} className="rounded border border-info/30 bg-info/10 px-3 py-1.5 font-mono text-[9px] font-bold uppercase text-info hover:bg-info/20 transition-colors">
-                  Re-analyze
-                </button>
-              )}
-              <button onClick={onClose} className="rounded p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground">
+              {/* Status pill */}
+              <div className={cn(
+                "flex items-center gap-1.5 rounded-lg border px-3 py-1.5",
+                isAnalyzing
+                  ? "border-info/30 bg-info/8"
+                  : analysis
+                  ? "border-primary/30 bg-primary/8"
+                  : "border-border bg-muted/30"
+              )}>
+                {isAnalyzing ? (
+                  <>
+                    <Scan className="h-3 w-3 text-info animate-spin" />
+                    <span className="font-mono text-[8px] font-bold uppercase text-info">Processing…</span>
+                  </>
+                ) : analysis ? (
+                  <>
+                    <CheckCircle className="h-3 w-3 text-primary" />
+                    <span className="font-mono text-[8px] font-bold uppercase text-primary">Report Ready</span>
+                  </>
+                ) : (
+                  <>
+                    <Eye className="h-3 w-3 text-muted-foreground" />
+                    <span className="font-mono text-[8px] uppercase text-muted-foreground">Standby</span>
+                  </>
+                )}
+              </div>
+
+              <button
+                onClick={runAnalysis}
+                disabled={isAnalyzing}
+                className="flex items-center gap-1.5 rounded-lg border border-info/25 bg-info/8 px-3 py-1.5 font-mono text-[9px] font-bold uppercase tracking-wider text-info hover:bg-info/15 transition-all disabled:opacity-40"
+              >
+                <Zap className="h-3 w-3" />
+                {isAnalyzing ? "Running…" : "Re-Analyze"}
+              </button>
+
+              <button
+                onClick={onClose}
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/6 text-muted-foreground hover:border-white/12 hover:text-foreground transition-all"
+              >
                 <X className="h-4 w-4" />
               </button>
             </div>
           </div>
 
-          <div className="flex flex-1 overflow-hidden">
-            {/* Subject data column */}
-            <div className="w-64 shrink-0 overflow-y-auto border-r border-border bg-card/50 p-4 space-y-4">
-              {/* Identity card */}
-              <div className="rounded-lg border border-border bg-card p-3">
-                <div className="flex items-center gap-2 mb-3">
-                  <Fingerprint className="h-3.5 w-3.5 text-warning" />
-                  <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-warning">Identity</span>
-                </div>
-                <h3 className="font-mono text-sm font-bold text-foreground mb-2">
-                  {person?.fullName || object.plateNumber || `${object.vehicleColor || ''} ${object.vehicleType || object.label}`.trim()}
-                </h3>
-                {person && (
-                  <div className="space-y-0">
-                    <DataReadout label="National ID" value={person.nationalId} />
-                    <DataReadout label="Age" value={`${person.age}`} />
-                    <DataReadout label="Gender" value={person.gender} />
-                    <DataReadout label="Nationality" value={person.nationality} />
-                    <DataReadout label="Address" value={person.address} />
-                  </div>
-                )}
-                {object.plateNumber && <DataReadout label="Plate No." value={object.plateNumber} highlight />}
-                {object.vehicleType && (
-                  <>
-                    <DataReadout label="Vehicle" value={object.vehicleType} />
-                    {object.vehicleColor && <DataReadout label="Color" value={object.vehicleColor} />}
-                  </>
-                )}
-              </div>
-
-              {/* Threat assessment */}
-              <div className={cn("rounded-lg border p-3", isFlagged ? "border-alert/40 bg-alert/5" : "border-border bg-card")}>
-                <div className="flex items-center gap-2 mb-3">
-                  <Shield className="h-3.5 w-3.5 text-alert" />
-                  <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-alert">Threat Level</span>
-                </div>
-                <div className={cn("rounded-md border px-3 py-2 text-center font-mono text-lg font-black tracking-wider",
-                  isFlagged ? "border-alert/50 bg-alert/10 text-alert" :
-                  person?.criminalRecord ? "border-warning/50 bg-warning/10 text-warning" :
-                  "border-success/50 bg-success/10 text-success"
-                )}>
-                  {threatLevel}
-                </div>
-                {person?.criminalRecord && (
-                  <div className="mt-2 rounded border border-alert/20 bg-alert/5 px-2 py-1.5">
-                    <p className="font-mono text-[9px] font-bold text-alert uppercase mb-0.5">Criminal Record</p>
-                    <p className="font-mono text-[10px] text-alert/80">{person.criminalRecord}</p>
-                  </div>
-                )}
-              </div>
-
-              {/* Location */}
-              <div className="rounded-lg border border-border bg-card p-3">
-                <div className="flex items-center gap-2 mb-2">
-                  <MapPin className="h-3.5 w-3.5 text-info" />
-                  <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-info">Location</span>
-                </div>
-                <p className="font-mono text-[10px] text-foreground">{cameraLocation}</p>
-                <div className="mt-2 flex items-center gap-1">
-                  <Clock className="h-3 w-3 text-muted-foreground" />
-                  <span className="font-mono text-[9px] text-muted-foreground">{new Date().toLocaleString()}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* AI Analysis output */}
-            <div className="flex-1 overflow-y-auto p-5">
-              {/* Status */}
-              <div className="mb-4 flex items-center gap-2">
-                {isAnalyzing ? (
-                  <>
-                    <Scan className="h-4 w-4 animate-spin text-info" />
-                    <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-info">Processing Intelligence Data...</span>
-                  </>
-                ) : analysis ? (
-                  <>
-                    <CheckCircle className="h-4 w-4 text-success" />
-                    <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-success">Intelligence Report Ready</span>
-                  </>
-                ) : (
-                  <>
-                    <Brain className="h-4 w-4 text-muted-foreground" />
-                    <span className="font-mono text-[10px] text-muted-foreground">Initializing analysis engine...</span>
-                  </>
-                )}
-              </div>
-
-              {/* Analysis text */}
-              {analysis && (
-                <div className="rounded-lg border border-info/20 bg-info/5 p-5">
-                  <div className="font-mono text-xs leading-relaxed text-secondary-foreground">
-                    {analysis.split('\n').map((line, i) => {
-                      if (line.startsWith('## ')) return <h2 key={i} className="mt-4 mb-2 text-sm font-black uppercase tracking-wider text-warning border-b border-warning/20 pb-1">{line.slice(3)}</h2>;
-                      if (line.startsWith('**') && line.endsWith('**')) return <p key={i} className="font-bold text-foreground mt-3 mb-1">{line.slice(2, -2)}</p>;
-                      if (line.match(/^\*\*(.+?)\*\*:?\s*(.*)/)) {
-                        const m = line.match(/^\*\*(.+?)\*\*:?\s*(.*)/);
-                        return <p key={i} className="mt-1"><span className="font-bold text-foreground">{m![1]}</span>{m![2] ? `: ${m![2]}` : ''}</p>;
-                      }
-                      if (line.startsWith('- ')) return <li key={i} className="ml-4 mt-0.5 list-none before:content-['▸'] before:mr-1.5 before:text-warning">{line.slice(2)}</li>;
-                      if (line.trim() === '') return <br key={i} />;
-                      return <p key={i} className="mt-0.5">{line}</p>;
-                    })}
-                    {isAnalyzing && <span className="inline-block h-4 w-1.5 animate-pulse bg-warning ml-0.5 rounded-sm" />}
+          {/* Analysis output */}
+          <div ref={scrollRef} className="flex-1 overflow-y-auto p-5">
+            {/* Scanning state */}
+            {isAnalyzing && !analysis && (
+              <div className="flex flex-col items-center justify-center py-16 gap-4">
+                <div className="relative h-16 w-16">
+                  <div className="absolute inset-0 rounded-full border-2 border-info/20 animate-ping" />
+                  <div className="absolute inset-2 rounded-full border-2 border-info/40 animate-spin" style={{ animationDuration: "2s" }} />
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <Network className="h-6 w-6 text-info" />
                   </div>
                 </div>
-              )}
-            </div>
+                <div className="text-center">
+                  <p className="font-mono text-sm font-bold text-info uppercase tracking-wider">
+                    {["Initializing AI Engine…", "Querying Intelligence DB…", "Processing Biometrics…", "Compiling Report…"][scanPhase]}
+                  </p>
+                  <p className="font-mono text-[9px] text-muted-foreground mt-1">
+                    SENTINEL-AI · GEMINI-2.0 · ANALYZING
+                  </p>
+                </div>
+                <div className="w-48 h-1 rounded-full bg-muted overflow-hidden">
+                  <div
+                    className="h-full bg-info/60 rounded-full transition-all"
+                    style={{ width: `${(scanPhase + 1) * 25}%`, transition: "width 0.6s ease" }}
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Analysis text */}
+            {analysis && (
+              <AnalysisText text={analysis} streaming={isAnalyzing} />
+            )}
+
+            {/* Empty / initial state */}
+            {!isAnalyzing && !analysis && (
+              <div className="flex flex-col items-center justify-center py-20 gap-3 opacity-40">
+                <Brain className="h-10 w-10 text-muted-foreground" />
+                <p className="font-mono text-xs text-muted-foreground uppercase tracking-wider">
+                  Waiting for analysis…
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Bottom bar */}
+          <div className="flex items-center gap-3 border-t border-white/5 bg-black/20 px-5 py-2.5">
+            <Radio className="h-3 w-3 text-primary/40 animate-pulse" />
+            <span className="font-mono text-[8px] text-muted-foreground/50">
+              SENTINEL-AI v4.2 · ENCRYPTED CHANNEL · AES-256
+            </span>
+            <div className="flex-1" />
+            <span className="font-mono text-[8px] text-muted-foreground/40">
+              {object.id.toUpperCase()} · {cameraLocation}
+            </span>
           </div>
         </div>
+
       </div>
     </div>
   );
