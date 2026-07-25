@@ -111,6 +111,10 @@ export const CameraGrid = ({ cameras }: CameraGridProps) => {
       <ObjectAnalysisPanel
         object={selectedObject}
         cameraLocation={selectedCamLoc}
+        onSelectMatch={(object, location) => {
+          setSelectedObject(object);
+          setSelectedCamLoc(location);
+        }}
         onClose={() => setSelectedObject(null)}
       />
     </>
