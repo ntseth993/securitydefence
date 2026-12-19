@@ -26,8 +26,8 @@ serve(async (req) => {
         );
         
         const token = authHeader.replace("Bearer ", "");
-        const { data: claimsData } = await supabase.auth.getClaims(token);
-        const userId = claimsData?.claims?.sub;
+        const { data: authData } = await supabase.auth.getUser(token);
+        const userId = authData.user?.id;
 
         if (userId) {
           const { data: det } = await supabase.from("detections").insert({
