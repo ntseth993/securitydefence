@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { apiRequest } from '@/lib/api';
+import { supabase } from '@/integrations/supabase/client';
 
 interface AuthUser {
   id: string;
@@ -10,7 +10,7 @@ interface AuthContextType {
   user: AuthUser | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
-  signUp: (email: string, password: string) => Promise<{ error: Error | null }>;
+  signUp: (email: string, password: string) => Promise<{ error: Error | null; requiresConfirmation: boolean }>;
   signOut: () => Promise<void>;
 }
 
@@ -21,19 +21,33 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    apiRequest<{ user: AuthUser }>('/auth/me')
-      .then(({ user }) => setUser(user))
-      .catch(() => setUser(null))
-      .finally(() => setLoading(false));
+    let active = true;
+    let authVersion = 0;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      authVersion += 1;
+      if (!active) return;
+      setUser(session?.user ? { id: session.user.id, email: session.user.email ?? '' } : null);
+      setLoading(false);
+    });
+    const restoreVersion = authVersion;
+    supabase.auth.getUser()
+      .then(({ data, error }) => {
+        if (active && authVersion === restoreVersion) {
+          setUser(!error && data.user ? { id: data.user.id, email: data.user.email ?? '' } : null);
+        }
+      })
+      .catch(() => {
+        if (active && authVersion === restoreVersion) setUser(null);
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; subscription.unsubscribe(); };
   }, []);
 
   const signIn = async (email: string, password: string) => {
     try {
-      const { user } = await apiRequest<{ user: AuthUser }>('/auth/signin', {
-        method: 'POST',
-        body: JSON.stringify({ email, password }),
-      });
-      setUser(user);
+      const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (error) return { error };
+      setUser(data.user ? { id: data.user.id, email: data.user.email ?? '' } : null);
       return { error: null };
     } catch (err) {
       return { error: err instanceof Error ? err : new Error('Sign in failed') };
@@ -42,19 +56,24 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const signUp = async (email: string, password: string) => {
     try {
-      const { user } = await apiRequest<{ user: AuthUser }>('/auth/signup', {
-        method: 'POST',
-        body: JSON.stringify({ email, password }),
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(), password,
+        options: { emailRedirectTo: window.location.origin },
       });
-      setUser(user);
-      return { error: null };
+      if (error) return { error, requiresConfirmation: false };
+      // A user record without a session must never unlock the dashboard.
+      if (data.session?.user) {
+        setUser({ id: data.session.user.id, email: data.session.user.email ?? '' });
+      }
+      return { error: null, requiresConfirmation: !data.session };
     } catch (err) {
-      return { error: err instanceof Error ? err : new Error('Sign up failed') };
+      return { error: err instanceof Error ? err : new Error('Sign up failed'), requiresConfirmation: false };
     }
   };
 
   const signOut = async () => {
-    await apiRequest('/auth/signout', { method: 'POST' }).catch(() => {});
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
     setUser(null);
   };
 

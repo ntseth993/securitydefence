@@ -61,12 +61,14 @@ const Login = () => {
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
   const [loading,  setLoading]  = useState(false);
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [confirmationSent, setConfirmationSent] = useState(false);
   const [step,     setStep]     = useState<"credentials" | "biometric">("credentials");
   const [tick,     setTick]     = useState(0);
   const [visibleEvents, setVisibleEvents] = useState<typeof EVENTS>([]);
   const eventRef = useRef(0);
 
-  const { signIn, signOut } = useAuth();
+  const { signIn, signUp, signOut } = useAuth();
   const navigate = useNavigate();
 
   /* ── Clock tick ────────────────────────────────────────── */
@@ -93,6 +95,20 @@ const Login = () => {
   const handleCredentials = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setConfirmationSent(false);
+    if (isSignUp) {
+      const { error, requiresConfirmation } = await signUp(email, password);
+      setLoading(false);
+      if (error) {
+        toast.error(error.message);
+      } else if (requiresConfirmation) {
+        setConfirmationSent(true);
+        setPassword("");
+      } else {
+        navigate("/");
+      }
+      return;
+    }
     const { error } = await signIn(email, password);
     setLoading(false);
     if (error) {
@@ -416,11 +432,11 @@ const Login = () => {
               <div className="h-px flex-1 bg-gradient-to-l from-transparent to-primary/20" />
             </div>
             <h2 className="text-3xl font-black text-foreground mt-3">
-              {step === "credentials" ? "Welcome back" : "Identity Check"}
+              {step === "credentials" ? (isSignUp ? "Create your account" : "Welcome back") : "Identity Check"}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
               {step === "credentials"
-                ? "Sign in to your operator console"
+                ? (isSignUp ? "Register with your email and confirm it to sign in" : "Sign in with your registered email and password")
                 : "Please scan your fingerprint to continue"}
             </p>
           </div>
@@ -473,19 +489,20 @@ const Login = () => {
 
                 {/* Operator ID */}
                 <div>
-                  <label className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <label htmlFor="login-email" className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     <span className="h-px w-3 bg-primary/40" />
-                    Operator ID
+                    Email address
                   </label>
                   <div className="relative group">
                     <div className="absolute left-3 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 border border-primary/15 group-focus-within:bg-primary/15 transition-all">
                       <Mail className="h-3.5 w-3.5 text-primary/70" />
                     </div>
                     <input
-                      type="text"
+                      id="login-email"
+                      type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="Enter operator ID"
+                      placeholder="Enter your email address"
                       required
                       autoComplete="username"
                       className="h-12 w-full rounded-xl border border-border bg-black/40 pl-12 pr-4 text-sm text-foreground placeholder:text-muted-foreground/40 focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/30 transition-all"
@@ -495,25 +512,28 @@ const Login = () => {
 
                 {/* Access code */}
                 <div>
-                  <label className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <label htmlFor="login-password" className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     <span className="h-px w-3 bg-primary/40" />
-                    Access Code
+                    Password
                   </label>
                   <div className="relative group">
                     <div className="absolute left-3 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 border border-primary/15 group-focus-within:bg-primary/15 transition-all">
                       <Lock className="h-3.5 w-3.5 text-primary/70" />
                     </div>
                     <input
+                      id="login-password"
                       type={showPass ? "text" : "password"}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••••"
                       required
-                      autoComplete="current-password"
+                      minLength={isSignUp ? 8 : undefined}
+                      autoComplete={isSignUp ? "new-password" : "current-password"}
                       className="h-12 w-full rounded-xl border border-border bg-black/40 pl-12 pr-12 text-sm text-foreground placeholder:text-muted-foreground/40 focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/30 transition-all"
                     />
                     <button
                       type="button"
+                      aria-label={showPass ? "Hide password" : "Show password"}
                       onClick={() => setShowPass(!showPass)}
                       className="absolute right-3 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/5 transition-all"
                     >
@@ -543,10 +563,23 @@ const Login = () => {
                   ) : (
                     <>
                       <Scan className="h-4 w-4" />
-                      Authenticate
+                      {isSignUp ? "Create account" : "Authenticate"}
                     </>
                   )}
                 </button>
+                {confirmationSent && (
+                  <p role="status" className="text-sm text-primary">
+                    Check your email for a confirmation link. Confirm your email, then sign in with your new password.
+                  </p>
+                )}
+                <button type="button" disabled={loading}
+                  onClick={() => { setIsSignUp(!isSignUp); setConfirmationSent(false); setPassword(""); }}
+                  className="w-full text-sm font-semibold text-primary disabled:opacity-50">
+                  {isSignUp ? "Already registered? Sign in" : "New here? Create an account"}
+                </button>
+                <p className="text-xs text-muted-foreground">
+                  Use your own account. The old demo operator ID and access code are not supported.
+                </p>
               </form>
             ) : (
               <BiometricScanner
