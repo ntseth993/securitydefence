@@ -96,7 +96,7 @@ const Login = () => {
     const { error } = await signIn(email, password);
     setLoading(false);
     if (error) {
-      toast.error("Access denied — invalid credentials.");
+      toast.error(error.message);
     } else {
       toast.success("Access granted. Welcome, Operator.");
       navigate("/");
