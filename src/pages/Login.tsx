@@ -499,10 +499,10 @@ const Login = () => {
                     </div>
                     <input
                       id="login-email"
-                      type="email"
+                      type={isSignUp ? "email" : "text"}
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="Enter your email address"
+                      placeholder={isSignUp ? "Enter your email address" : "Enter email or username"}
                       required
                       autoComplete="username"
                       className="h-12 w-full rounded-xl border border-border bg-black/40 pl-12 pr-4 text-sm text-foreground placeholder:text-muted-foreground/40 focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/30 transition-all"
@@ -578,7 +578,7 @@ const Login = () => {
                   {isSignUp ? "Already registered? Sign in" : "New here? Create an account"}
                 </button>
                 <p className="text-xs text-muted-foreground">
-                  Use your own account. The old demo operator ID and access code are not supported.
+                  Sign in with your account or create a new one above.
                 </p>
               </form>
             ) : (

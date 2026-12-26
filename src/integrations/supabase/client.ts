@@ -31,16 +31,98 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
   };
 }
 
+function createLocalAuthClient() {
+  type AuthUser = { id: string; email: string };
+  type AuthSession = { user: AuthUser } | null;
+  type Listener = (event: string, session: AuthSession) => void;
+
+  const listeners = new Set<Listener>();
+  const notify = (event: string, session: AuthSession) => {
+    listeners.forEach((cb) => cb(event, session));
+  };
+
+  const auth = {
+    onAuthStateChange(callback: Listener) {
+      listeners.add(callback);
+      return {
+        data: {
+          subscription: {
+            unsubscribe: () => {
+              listeners.delete(callback);
+            },
+          },
+        },
+      };
+    },
+
+    async getUser() {
+      try {
+        const res = await fetch('/api/auth/me', { credentials: 'include' });
+        if (!res.ok) return { data: { user: null }, error: null };
+        const body = (await res.json()) as { user?: AuthUser };
+        return { data: { user: body.user ?? null }, error: null };
+      } catch {
+        return { data: { user: null }, error: null };
+      }
+    },
+
+    async signInWithPassword({ email, password }: { email: string; password: string }) {
+      const res = await fetch('/api/auth/signin', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const body = (await res.json().catch(() => ({}))) as { user?: AuthUser; error?: string };
+      if (!res.ok) {
+        return { data: { user: null, session: null }, error: new Error(body.error || 'Invalid email or password') };
+      }
+      const user = body.user ?? null;
+      const session = user ? { user } : null;
+      notify('SIGNED_IN', session);
+      return { data: { user, session }, error: null };
+    },
+
+    async signUp({ email, password }: { email: string; password: string; options?: { emailRedirectTo?: string } }) {
+      const res = await fetch('/api/auth/signup', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const body = (await res.json().catch(() => ({}))) as { user?: AuthUser; error?: string };
+      if (!res.ok) {
+        return { data: { user: null, session: null }, error: new Error(body.error || 'Failed to create account') };
+      }
+      const user = body.user ?? null;
+      const session = user ? { user } : null;
+      notify('SIGNED_IN', session);
+      return { data: { user, session }, error: null };
+    },
+
+    async signOut() {
+      await fetch('/api/auth/signout', { method: 'POST', credentials: 'include' });
+      notify('SIGNED_OUT', null);
+      return { error: null };
+    },
+  };
+
+  return { auth } as unknown as ReturnType<typeof createClient<Database>>;
+}
+
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
 
-export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-  global: {
-    fetch: createSupabaseFetch(SUPABASE_PUBLISHABLE_KEY),
-  },
-  auth: {
-    storage: brokeredPreviewStorage(),
-    persistSession: true,
-    autoRefreshToken: true,
-  }
-});
+export const supabase =
+  SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY
+    ? createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+        global: {
+          fetch: createSupabaseFetch(SUPABASE_PUBLISHABLE_KEY),
+        },
+        auth: {
+          storage: brokeredPreviewStorage(),
+          persistSession: true,
+          autoRefreshToken: true,
+        },
+      })
+    : createLocalAuthClient();

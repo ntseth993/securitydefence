@@ -117,7 +117,7 @@ router.post("/", async (req: Request, res: Response) => {
     return res.status(400).json({ error: "IMEI is required" });
   }
 
-  const clean = imei.replace(/[\s\-]/g, "");
+  const clean = imei.replace(/[\s-]/g, "");
 
   if (!/^\d{14,15}$/.test(clean)) {
     return res.status(400).json({ error: "IMEI must be 14-15 digits (numeric only)" });

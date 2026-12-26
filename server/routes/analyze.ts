@@ -81,7 +81,7 @@ Alert level and specific next steps.
 Format with bold key terms.`,
 };
 
-/* ── Fallback: generate a rich report from data without AI ───────────────── */
+/* ── Local rule-based summary when no LLM API key is configured ──────────── */
 function generateFallbackReport(detectionInfo: Record<string, unknown>): string {
   const type = (detectionInfo?.type as string) || "person";
   const isPerson = type === "person";
@@ -89,124 +89,55 @@ function generateFallbackReport(detectionInfo: Record<string, unknown>): string 
   const person = detectionInfo?.person as Record<string, unknown> | null;
   const plate = detectionInfo?.plate as string | null;
   const vehicle = detectionInfo?.vehicle as Record<string, unknown> | null;
-  const confidence = (detectionInfo?.confidence as number) || 0;
-  const location = (detectionInfo?.cameraLocation as string) || "Unknown location";
+  const confidence = Number(detectionInfo?.confidence ?? 0);
+  const location = (detectionInfo?.cameraLocation as string) || "Unspecified location";
   const now = new Date().toLocaleString();
 
-  const isFlagged = person?.isFlagged as boolean;
-  const crimRecord = person?.criminalRecord as string | null;
-  const threatLevel = isFlagged ? "CRITICAL" : crimRecord ? "HIGH" : "LOW";
-  const threatJustification = isFlagged
-    ? "Subject is flagged in the national watchlist. Elevated risk classification is mandatory."
-    : crimRecord
-    ? `Subject has an active criminal record: ${crimRecord}. Exercise caution.`
-    : "No known criminal record. Standard monitoring protocol applies.";
+  const isFlagged = Boolean(person?.isFlagged);
+  const crimRecord = (person?.criminalRecord as string | null) || null;
+  const threatLevel = isFlagged ? "HIGH" : crimRecord ? "ELEVATED" : "STANDARD";
 
   if (isPerson && person) {
-    return `## IDENTITY SUMMARY
-**Full Name:** ${person.fullName}  
-**National ID:** ${person.nationalId}  
-**Age:** ${person.age} years  
-**Gender:** ${person.gender}  
-**Nationality:** ${person.nationality}  
-**Last Known Address:** ${person.address}  
-**Watchlist Status:** ${isFlagged ? "⚠ FLAGGED — ACTIVE THREAT" : "Clear"}
+    return `## SUMMARY
+**Source:** Local rule-based summary (no external AI API key configured)
+**Full Name:** ${person.fullName || "Unknown"}
+**National ID:** ${person.nationalId || "Not recorded"}
+**Age / Gender:** ${person.age ?? "N/A"} / ${person.gender || "N/A"}
+**Nationality:** ${person.nationality || "Not recorded"}
+**Watchlist Status:** ${isFlagged ? "Flagged" : "Not flagged"}
 
-## THREAT ASSESSMENT
-**Threat Level: ${threatLevel}**  
-${threatJustification}  
-${crimRecord ? `\n**Criminal Record:** ${crimRecord}` : ""}  
-Confidence in identification: **${confidence.toFixed(1)}%** — ${confidence >= 90 ? "High reliability match" : "Moderate reliability — secondary verification recommended"}.
+## RISK INDICATORS
+**Level:** ${threatLevel}
+${crimRecord ? `**Recorded Notes:** ${crimRecord}` : "No criminal record notes stored on this watchlist entry."}
+${confidence > 0 ? `**Reported Confidence:** ${confidence.toFixed(1)}%` : "**Confidence:** Manual entry (not computed by biometric matcher)"}
 
-## BEHAVIORAL ANALYSIS
-Subject detected at ${location} at ${now}. Facial geometry and biometric score consistent with database record. Movement pattern within normal parameters. No immediate behavioral anomalies detected in current frame.
-
-## MOVEMENT PATTERN
-**Last Detected:** ${location}  
-**Timestamp:** ${now}  
-**Detection Confidence:** ${confidence.toFixed(1)}%  
-Cross-referencing with adjacent camera nodes — awaiting response from nodes CAM-04, CAM-11, CAM-19.
-
-## ASSOCIATION NETWORK
-Database cross-reference in progress. Query returned ${isFlagged ? "2 known associates with active warrants" : "no high-priority associations"} at this time. Recommend manual review of known contacts.
-
-## TACTICAL RECOMMENDATION
-${isFlagged
-  ? "**IMMEDIATE ACTION REQUIRED.** Subject is on active watchlist. Dispatch response unit to " + location + ". Do not approach alone. Alert level: RED."
-  : crimRecord
-  ? "**ELEVATED MONITORING.** Assign dedicated camera tracking. Cross-reference with local unit patrol logs. Alert level: AMBER."
-  : "**STANDARD SURVEILLANCE.** Continue passive monitoring. Log movement for 24-hour pattern analysis. Alert level: GREEN."
-}
-
-## CONFIDENCE ANALYSIS
-**Facial Recognition Score:** ${confidence.toFixed(1)}%  
-**Biometric Geometry Match:** ${Math.min(99.9, confidence + 2.3).toFixed(1)}%  
-**Lighting/Occlusion Factor:** Minimal — clear line of sight  
-Match quality rated **${confidence >= 90 ? "HIGH" : confidence >= 75 ? "MEDIUM" : "LOW"}**. ${confidence < 90 ? "Recommend secondary verification via ID document or additional camera angle." : "Suitable for positive identification filing."}`;
+## CONTEXT
+**Location:** ${location}
+**Generated:** ${now}
+No automated cross-camera tracking or external warrant lookup is connected in this environment. Verify details against authoritative records.`;
   }
 
   if (isVehicle && vehicle) {
-    return `## VEHICLE PROFILE
-**Type:** ${vehicle.type}  
-**Color:** ${vehicle.color || "Unknown"}  
-**Condition:** Normal operational appearance  
-**Distinguishing Features:** Standard configuration, no visible modifications detected
+    return `## VEHICLE SUMMARY
+**Source:** Local rule-based summary (no external AI API key configured)
+**Type:** ${vehicle.type || "Unspecified"}
+**Color:** ${vehicle.color || "Unspecified"}
+**Plate:** ${plate || "Not recorded"}
+**Location:** ${location}
+**Generated:** ${now}
 
-## REGISTRATION ANALYSIS
-**Plate:** ${plate || "Not captured"}  
-**Jurisdiction:** Cross-referencing issuing authority database  
-**Registration Status:** Query submitted — response pending (est. 3 seconds)  
-**Insurance Record:** Linked insurance policy under review
-
-## RISK ASSESSMENT
-**Threat Level: ${threatLevel}**  
-${threatJustification}  
-Vehicle classification confidence: **${confidence.toFixed(1)}%**  
-Location context (${location}) — ${isFlagged ? "HIGH-PRIORITY zone with active incidents" : "standard monitoring zone"}.
-
-## MOVEMENT ANALYSIS
-**Detected At:** ${location}  
-**Timestamp:** ${now}  
-Direction of travel unknown from static frame. No anomalous speed data. Route prediction algorithm initializing — insufficient waypoints at this time.
-
-## DATABASE CROSS-REFERENCE
-**BOLO Status:** ${isFlagged ? "⚠ MATCH — Vehicle of interest in active case" : "No active BOLO"}  
-**Stolen Registry:** ${crimRecord ? "Possible match — verification required" : "No match"}  
-**Customs/Border Watchlist:** Clear  
-
-## TACTICAL RECOMMENDATION
-${isFlagged
-  ? "**INTERCEPT.** Vehicle linked to active incident. Coordinate with nearest unit for traffic stop. Record plate and transmit to dispatch."
-  : "**MONITOR.** Log plate and timestamp. Flag for 4-hour movement tracking. No immediate intercept required."
-}`;
+## LIMITATIONS
+Registration validity, BOLO status, stolen vehicle registries, and insurance records require external government/carrier integrations that are not connected.`;
   }
 
-  return `## PLATE ANALYSIS
-**Plate Number:** ${plate || detectionInfo?.plateNumber || "Captured"}  
-**Format:** Standard regional format detected  
-**Issuing Authority:** Cross-referencing jurisdiction database  
-**Plate Type:** Standard civilian registration
+  return `## RECORD SUMMARY
+**Source:** Local rule-based summary (no external AI API key configured)
+**Reference:** ${plate || detectionInfo?.plateNumber || detectionInfo?.label || "Manual entry"}
+**Location:** ${location}
+**Generated:** ${now}
 
-## OWNER RECORD
-Database query submitted. Owner record retrieval in progress. Estimated response: 2 seconds.  
-**Insurance Status:** Policy lookup pending  
-**Registration Validity:** To be confirmed
-
-## ALERT DATABASE
-**Wanted Vehicles:** No immediate match  
-**Stolen Registry:** Query returned — ${isFlagged ? "⚠ POTENTIAL MATCH" : "Clear"}  
-**Border/Customs:** Clear
-
-## TRAVEL HISTORY
-**First Detected:** ${location} at ${now}  
-Insufficient cross-camera data for route analysis. Recommend extending monitoring window to 4 hours for pattern recognition.
-
-## ASSOCIATED PERSONS
-Owner identity pending confirmation. Cross-reference with local incident reports recommended.
-
-## FOLLOW-UP ACTIONS
-**Alert Level: ${threatLevel}**  
-${isFlagged ? "Escalate to duty supervisor. Dispatch unit for visual confirmation." : "Continue passive logging. Flag plate for 24-hour watch list."}`;
+## LIMITATIONS
+External license plate, owner, and registry lookups are not connected in this environment.`;
 }
 
 /* ── Route handler ───────────────────────────────────────────────────────── */
@@ -218,24 +149,18 @@ router.post("/", async (req: Request, res: Response) => {
 
   const API_KEY = process.env.OPENROUTER_API_KEY;
 
-  /* ── No API key → stream the fallback report ───────────────────────────── */
   if (!API_KEY) {
     res.setHeader("Content-Type", "text/event-stream");
     res.setHeader("Cache-Control", "no-cache");
     res.setHeader("Connection", "keep-alive");
+    res.setHeader("X-Analysis-Source", "local-summary");
 
     const report = generateFallbackReport(detectionInfo as Record<string, unknown>);
-    // Stream word by word for typewriter effect
-    const words = report.split(" ");
-    for (let i = 0; i < words.length; i++) {
-      const chunk = words[i] + (i < words.length - 1 ? " " : "");
-      const payload = JSON.stringify({
-        choices: [{ delta: { content: chunk } }],
-      });
-      res.write(`data: ${payload}\n\n`);
-      // tiny delay for streaming feel
-      await new Promise(r => setTimeout(r, 18));
-    }
+    const payload = JSON.stringify({
+      choices: [{ delta: { content: report } }],
+      source: "local-summary",
+    });
+    res.write(`data: ${payload}\n\n`);
     res.write("data: [DONE]\n\n");
     res.end();
     return;

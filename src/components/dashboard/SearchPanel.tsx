@@ -1,182 +1,207 @@
-import { useState, useEffect } from "react";
-import { Search, Filter, Loader2, RefreshCw } from "lucide-react";
+import { useState } from "react";
+import { Search, User, Video, FileText, AlertTriangle, ArrowRight } from "lucide-react";
+import type { Camera } from "@/data/mockData";
+import type { EventRecord, WatchlistPerson } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { User, MapPin, FileText, Shield, AlertTriangle } from "lucide-react";
 
-export interface WatchlistPerson {
-  id: string;
-  full_name: string;
-  national_id: string | null;
-  age: number | null;
-  gender: string | null;
-  nationality: string | null;
-  address: string | null;
-  criminal_record: string | null;
-  is_flagged: boolean;
-  photo_url: string | null;
-  notes: string | null;
-  created_at: string;
+interface SearchPanelProps {
+  persons: WatchlistPerson[];
+  cameras: Camera[];
+  events: EventRecord[];
+  onJumpToTab?: (tab: string) => void;
 }
 
-export const SearchPanel = () => {
+export const SearchPanel = ({ persons, cameras, events, onJumpToTab }: SearchPanelProps) => {
   const [query, setQuery] = useState("");
-  const [filterFlagged, setFilterFlagged] = useState(false);
-  const [persons, setPersons] = useState<WatchlistPerson[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [flaggedOnly, setFlaggedOnly] = useState(false);
 
-  const loadPersons = () => {
-    setLoading(true);
-    setError("");
-    fetch("/api/persons", { credentials: "include" })
-      .then(r => {
-        if (!r.ok) throw new Error("Failed to load");
-        return r.json();
-      })
-      .then(data => {
-        setPersons(Array.isArray(data) ? data : []);
-        setLoading(false);
-      })
-      .catch(() => {
-        setError("Failed to load watchlist — check your connection");
-        setLoading(false);
-      });
-  };
+  const q = query.trim().toLowerCase();
 
-  useEffect(() => { loadPersons(); }, []);
-
-  const filtered = persons.filter((p) => {
-    const matchesQuery =
-      !query ||
-      p.full_name.toLowerCase().includes(query.toLowerCase()) ||
-      (p.national_id || "").toLowerCase().includes(query.toLowerCase()) ||
-      (p.nationality || "").toLowerCase().includes(query.toLowerCase());
-    const matchesFlag = !filterFlagged || p.is_flagged;
-    return matchesQuery && matchesFlag;
+  const matchedPersons = persons.filter((p) => {
+    if (flaggedOnly && !p.is_flagged) return false;
+    if (!q) return true;
+    return (
+      p.full_name.toLowerCase().includes(q) ||
+      (p.national_id || "").toLowerCase().includes(q) ||
+      (p.nationality || "").toLowerCase().includes(q) ||
+      (p.notes || "").toLowerCase().includes(q)
+    );
   });
 
+  const matchedCameras = flaggedOnly
+    ? []
+    : cameras.filter((c) => {
+        if (!q) return false;
+        return (
+          c.name.toLowerCase().includes(q) ||
+          c.location.toLowerCase().includes(q) ||
+          c.country.toLowerCase().includes(q) ||
+          (c.source || "").toLowerCase().includes(q)
+        );
+      });
+
+  const matchedEvents = events.filter((e) => {
+    if (flaggedOnly && !e.is_flagged) return false;
+    if (!q) return flaggedOnly;
+    return (
+      e.camera_name.toLowerCase().includes(q) ||
+      e.camera_location.toLowerCase().includes(q) ||
+      (e.label || "").toLowerCase().includes(q) ||
+      e.detection_type.toLowerCase().includes(q)
+    );
+  });
+
+  const totalMatches = matchedPersons.length + matchedCameras.length + matchedEvents.length;
+
   return (
-    <div className="space-y-3">
-      <div className="flex gap-2">
-        <div className="relative flex-1">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[240px] flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input
             type="text"
-            placeholder="Search by name, ID, or nationality..."
+            placeholder="Search watchlist records, cameras, and logged events…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="h-9 w-full rounded-lg border border-border bg-muted pl-9 pr-4 font-mono text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            className="h-10 w-full rounded-md border border-border bg-card pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground"
           />
         </div>
         <button
-          onClick={() => setFilterFlagged(!filterFlagged)}
+          type="button"
+          onClick={() => setFlaggedOnly((f) => !f)}
           className={cn(
-            "flex h-9 items-center gap-1.5 rounded-lg border px-3 font-mono text-[10px] font-semibold uppercase tracking-wider transition-colors",
-            filterFlagged
-              ? "border-alert/40 bg-alert/20 text-alert"
-              : "border-border bg-muted text-muted-foreground hover:text-foreground"
+            "flex h-10 items-center gap-1.5 rounded-md border px-3.5 text-xs font-medium transition-colors whitespace-nowrap",
+            flaggedOnly
+              ? "border-destructive/40 bg-destructive/15 text-destructive"
+              : "border-border bg-card text-muted-foreground hover:text-foreground"
           )}
         >
-          <Filter className="h-3 w-3" />
-          Flagged
-        </button>
-        <button
-          onClick={loadPersons}
-          className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-muted text-muted-foreground hover:text-foreground transition-colors"
-          title="Refresh"
-        >
-          <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} />
+          <AlertTriangle className="h-3.5 w-3.5" />
+          Flagged only
         </button>
       </div>
 
-      {loading && (
-        <div className="flex items-center justify-center gap-2 rounded-lg border border-border bg-card py-10">
-          <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-          <span className="font-mono text-xs text-muted-foreground">Loading watchlist...</span>
+      {totalMatches === 0 ? (
+        <div className="rounded-lg border border-border bg-card px-6 py-12 text-center">
+          <Search className="mx-auto mb-2 h-8 w-8 text-muted-foreground/40" />
+          <p className="text-sm font-medium text-foreground">
+            {q || flaggedOnly ? "No matching records found" : "Start typing to search everything"}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Searches live watchlist records, configured camera feeds, and logged events.
+          </p>
         </div>
-      )}
+      ) : (
+        <div className="space-y-5">
+          {matchedPersons.length > 0 && (
+            <section className="space-y-2">
+              <div className="flex items-center justify-between">
+                <h3 className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+                  <User className="h-3.5 w-3.5" />
+                  Watchlist ({matchedPersons.length})
+                </h3>
+                {onJumpToTab && (
+                  <button
+                    type="button"
+                    onClick={() => onJumpToTab("watchlist")}
+                    className="flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                  >
+                    Open Watchlist <ArrowRight className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+              <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+                {matchedPersons.map((p) => (
+                  <div key={p.id} className="flex items-center justify-between gap-4 px-4 py-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-foreground">
+                        {p.full_name}
+                        {p.is_flagged && (
+                          <span className="ml-2 text-xs font-semibold text-destructive">· Flagged</span>
+                        )}
+                      </p>
+                      <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                        {[p.national_id, p.nationality, p.address].filter(Boolean).join(" · ") || "No additional details"}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
-      {error && !loading && (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/5 py-6 text-center">
-          <p className="font-mono text-xs text-destructive">{error}</p>
-        </div>
-      )}
+          {matchedCameras.length > 0 && (
+            <section className="space-y-2">
+              <div className="flex items-center justify-between">
+                <h3 className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+                  <Video className="h-3.5 w-3.5" />
+                  Cameras ({matchedCameras.length})
+                </h3>
+                {onJumpToTab && (
+                  <button
+                    type="button"
+                    onClick={() => onJumpToTab("cameras")}
+                    className="flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                  >
+                    Open Cameras <ArrowRight className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+              <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+                {matchedCameras.map((c) => (
+                  <div key={c.id} className="px-4 py-3">
+                    <p className="text-sm font-medium text-foreground">{c.location}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      <span className="font-mono">{c.name}</span> · {c.country} · {c.source || c.streamType.toUpperCase()}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
-      {!loading && !error && (
-        <div className="space-y-2">
-          {filtered.length === 0 ? (
-            <div className="rounded-lg border border-border bg-card py-10 text-center">
-              <User className="mx-auto mb-2 h-8 w-8 text-muted-foreground/40" />
-              <p className="font-mono text-xs text-muted-foreground">
-                {persons.length === 0
-                  ? "No persons in watchlist — add them via the Watchlist panel"
-                  : "No records match your search"}
-              </p>
-            </div>
-          ) : (
-            filtered.map((p) => <WatchlistPersonCard key={p.id} person={p} />)
+          {matchedEvents.length > 0 && (
+            <section className="space-y-2">
+              <div className="flex items-center justify-between">
+                <h3 className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+                  <FileText className="h-3.5 w-3.5" />
+                  Logged Events ({matchedEvents.length})
+                </h3>
+                {onJumpToTab && (
+                  <button
+                    type="button"
+                    onClick={() => onJumpToTab("logs")}
+                    className="flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                  >
+                    Open Event Log <ArrowRight className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+              <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+                {matchedEvents.map((e) => (
+                  <div key={e.id} className="px-4 py-3">
+                    <p className="text-sm font-medium text-foreground">
+                      {e.label || e.camera_name}
+                      {e.is_flagged && (
+                        <span className="ml-2 text-xs font-semibold text-destructive">· Flagged</span>
+                      )}
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {e.camera_name} · {e.camera_location} ·{" "}
+                      {new Date(e.created_at).toLocaleString([], {
+                        month: "short",
+                        day: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </section>
           )}
         </div>
       )}
     </div>
   );
 };
-
-function WatchlistPersonCard({ person }: { person: WatchlistPerson }) {
-  return (
-    <div className={cn(
-      "cursor-default rounded-lg border bg-card p-4 transition-all hover:border-primary/40",
-      person.is_flagged && "border-alert/40 hover:border-alert/60"
-    )}>
-      <div className="flex gap-4">
-        <div className={cn(
-          "flex h-16 w-16 shrink-0 items-center justify-center rounded-lg border",
-          person.is_flagged ? "border-alert/40 bg-alert/10" : "border-border bg-muted"
-        )}>
-          <User className={cn("h-8 w-8", person.is_flagged ? "text-alert" : "text-muted-foreground")} />
-        </div>
-
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-2">
-            <h3 className="truncate text-sm font-bold text-foreground">{person.full_name}</h3>
-            {person.is_flagged && (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-sm border border-alert/30 bg-alert/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-alert">
-                <AlertTriangle className="h-3 w-3" />
-                FLAGGED
-              </span>
-            )}
-          </div>
-
-          <div className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1">
-            <InfoItem icon={<FileText className="h-3 w-3" />} label="ID" value={person.national_id || "—"} />
-            <InfoItem icon={<User className="h-3 w-3" />} label="Age" value={person.age != null ? `${person.age}${person.gender ? ` / ${person.gender}` : ""}` : "—"} />
-            <InfoItem icon={<Shield className="h-3 w-3" />} label="Nation" value={person.nationality || "—"} />
-            <InfoItem icon={<MapPin className="h-3 w-3" />} label="Addr" value={person.address || "—"} />
-          </div>
-
-          {person.criminal_record && (
-            <div className="mt-2 rounded border border-alert/20 bg-alert/5 px-2 py-1">
-              <p className="font-mono text-[10px] text-alert">{person.criminal_record}</p>
-            </div>
-          )}
-
-          {person.notes && (
-            <div className="mt-1 rounded border border-border bg-muted/40 px-2 py-1">
-              <p className="font-mono text-[10px] text-muted-foreground">{person.notes}</p>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function InfoItem({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
-  return (
-    <div className="flex items-center gap-1.5 overflow-hidden">
-      <span className="text-muted-foreground">{icon}</span>
-      <span className="text-[10px] text-muted-foreground">{label}:</span>
-      <span className="truncate font-mono text-[11px] text-secondary-foreground">{value}</span>
-    </div>
-  );
-}

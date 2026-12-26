@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Camera } from "@/data/mockData";
-import { Plus, Wifi, Monitor, Trash2, Video } from "lucide-react";
+import type { Camera } from "@/data/mockData";
+import { Plus, Trash2, Video, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -13,21 +13,23 @@ interface AddCameraPanelProps {
 type StreamType = Camera["streamType"];
 
 const STREAM_TYPES: { value: StreamType; label: string }[] = [
-  { value: "youtube", label: "YouTube / Embed" },
-  { value: "iframe", label: "Web / IFRAME" },
+  { value: "mp4", label: "MP4 Video (.mp4)" },
+  { value: "youtube", label: "YouTube Embed" },
+  { value: "iframe", label: "Web / Iframe" },
   { value: "hls", label: "HLS Stream (.m3u8)" },
-  { value: "image", label: "MJPEG / Image" },
+  { value: "image", label: "Image Snapshot" },
 ];
 
-export const AddCameraPanel = ({ onAddCamera, customCameras, onRemoveCamera }: AddCameraPanelProps) => {
+export const AddCameraPanel = ({
+  onAddCamera,
+  customCameras,
+  onRemoveCamera,
+}: AddCameraPanelProps) => {
   const [name, setName] = useState("");
   const [location, setLocation] = useState("");
-  const [ip, setIp] = useState("");
   const [streamUrl, setStreamUrl] = useState("");
   const [streamType, setStreamType] = useState<StreamType>("youtube");
   const [country, setCountry] = useState("");
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,19 +39,23 @@ export const AddCameraPanel = ({ onAddCamera, customCameras, onRemoveCamera }: A
       return;
     }
 
-    // Auto-convert YouTube watch URLs to embed URLs
     let finalUrl = streamUrl.trim();
     if (streamType === "youtube") {
       const ytMatch = finalUrl.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]+)/);
       if (ytMatch) {
-        finalUrl = `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&mute=1&controls=0&vq=hd2160&hd=1`;
+        finalUrl = `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&mute=1`;
       }
     }
 
-    // For IP cameras with credentials, construct MJPEG/RTSP URL
-    if (streamType === "image" && ip.trim() && !finalUrl.includes("://")) {
-      const auth = username && password ? `${username}:${password}@` : "";
-      finalUrl = `http://${auth}${ip.trim()}${finalUrl.startsWith("/") ? finalUrl : "/" + finalUrl}`;
+    try {
+      const parsed = new URL(finalUrl);
+      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+        toast.error("Stream URL must start with http:// or https://");
+        return;
+      }
+    } catch {
+      toast.error("Enter a valid stream URL (including https://)");
+      return;
     }
 
     const newCamera: Camera = {
@@ -59,179 +65,156 @@ export const AddCameraPanel = ({ onAddCamera, customCameras, onRemoveCamera }: A
       country: country.trim() || "Custom",
       region: "Custom",
       status: "online",
-      ip: ip.trim() || "0.0.0.0",
-      lastFrame: new Date().toISOString(),
-      detections: 0,
+      source: "Custom Feed",
+      isCustom: true,
       streamUrl: finalUrl,
       streamType,
     };
 
     onAddCamera(newCamera);
-    toast.success(`Camera "${newCamera.name}" added successfully`);
+    toast.success(`Added camera ${newCamera.name}`);
 
-    // Reset
     setName("");
     setLocation("");
-    setIp("");
     setStreamUrl("");
     setCountry("");
-    setUsername("");
-    setPassword("");
   };
 
   return (
     <div className="space-y-4">
-      {/* Add Camera Form */}
-      <div className="rounded-lg border border-border bg-card p-4">
-        <div className="mb-4 flex items-center gap-2">
-          <Plus className="h-4 w-4 text-primary" />
-          <h3 className="font-mono text-sm font-bold uppercase tracking-wider text-foreground">Add Camera</h3>
+      <section className="rounded-lg border border-border bg-card p-5">
+        <div className="mb-4">
+          <h2 className="text-base font-semibold text-foreground">Add Custom Camera</h2>
+          <p className="text-xs text-muted-foreground">
+            Saved locally in your browser and displayed in the Cameras tab. Avoid embedding passwords directly inside camera URLs.
+          </p>
         </div>
 
         <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {/* Name */}
           <div>
-            <label className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Camera Name *</label>
+            <label className="mb-1 block text-xs font-medium text-muted-foreground">Camera name *</label>
             <input
               value={name}
-              onChange={e => setName(e.target.value)}
-              placeholder="e.g. CAM-OFFICE-01"
-              className="w-full rounded-md border border-border bg-muted px-3 py-2 font-mono text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. CAM-GATE-01"
+              className="h-9 w-full rounded-md border border-border bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground"
             />
           </div>
 
-          {/* Location */}
           <div>
-            <label className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Location</label>
+            <label className="mb-1 block text-xs font-medium text-muted-foreground">Location label</label>
             <input
               value={location}
-              onChange={e => setLocation(e.target.value)}
-              placeholder="e.g. Main Entrance, Building A"
-              className="w-full rounded-md border border-border bg-muted px-3 py-2 font-mono text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              onChange={(e) => setLocation(e.target.value)}
+              placeholder="e.g. North entrance"
+              className="h-9 w-full rounded-md border border-border bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground"
             />
           </div>
 
-          {/* IP Address */}
           <div>
-            <label className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-muted-foreground">IP Address</label>
-            <input
-              value={ip}
-              onChange={e => setIp(e.target.value)}
-              placeholder="e.g. 192.168.1.100"
-              className="w-full rounded-md border border-border bg-muted px-3 py-2 font-mono text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-            />
-          </div>
-
-          {/* Country */}
-          <div>
-            <label className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Country</label>
+            <label className="mb-1 block text-xs font-medium text-muted-foreground">Country / region</label>
             <input
               value={country}
-              onChange={e => setCountry(e.target.value)}
-              placeholder="e.g. Rwanda"
-              className="w-full rounded-md border border-border bg-muted px-3 py-2 font-mono text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              onChange={(e) => setCountry(e.target.value)}
+              placeholder="e.g. USA"
+              className="h-9 w-full rounded-md border border-border bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground"
             />
           </div>
 
-          {/* Stream Type */}
           <div>
-            <label className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Stream Type</label>
-            <select
-              value={streamType}
-              onChange={e => setStreamType(e.target.value as StreamType)}
-              className="w-full rounded-md border border-border bg-muted px-3 py-2 font-mono text-xs text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-            >
-              {STREAM_TYPES.map(t => (
-                <option key={t.value} value={t.value}>{t.label}</option>
+            <label className="mb-1 block text-xs font-medium text-muted-foreground">Stream type</label>
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
+              {STREAM_TYPES.map((t) => (
+                <button
+                  key={t.value}
+                  type="button"
+                  onClick={() => setStreamType(t.value)}
+                  className={cn(
+                    "h-9 rounded-md border px-2 text-[11px] font-medium transition-colors truncate",
+                    streamType === t.value
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-background text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {t.label.split(" ")[0]}
+                </button>
               ))}
-            </select>
+            </div>
           </div>
 
-          {/* Stream URL */}
-          <div>
-            <label className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Stream URL *</label>
+          <div className="md:col-span-2">
+            <label className="mb-1 block text-xs font-medium text-muted-foreground">Stream URL *</label>
             <input
               value={streamUrl}
-              onChange={e => setStreamUrl(e.target.value)}
-              placeholder={streamType === "youtube" ? "YouTube URL or embed URL" : streamType === "hls" ? "https://stream.example.com/live.m3u8" : "http://camera-ip/video"}
-              className="w-full rounded-md border border-border bg-muted px-3 py-2 font-mono text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              onChange={(e) => setStreamUrl(e.target.value)}
+              placeholder="https://example.com/live/camera.mp4 or .m3u8 or YouTube URL"
+              className="h-9 w-full rounded-md border border-border bg-background px-3 font-mono text-xs text-foreground placeholder:text-muted-foreground"
             />
           </div>
 
-          {/* Credentials for IP cameras */}
-          {(streamType === "image" || streamType === "hls") && (
-            <>
-              <div>
-                <label className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Username (optional)</label>
-                <input
-                  value={username}
-                  onChange={e => setUsername(e.target.value)}
-                  placeholder="admin"
-                  className="w-full rounded-md border border-border bg-muted px-3 py-2 font-mono text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Password (optional)</label>
-                <input
-                  type="password"
-                  value={password}
-                  onChange={e => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full rounded-md border border-border bg-muted px-3 py-2 font-mono text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-                />
-              </div>
-            </>
-          )}
-
-          {/* Submit */}
-          <div className="md:col-span-2">
+          <div className="flex justify-end pt-1 md:col-span-2">
             <button
               type="submit"
-              className="flex items-center gap-2 rounded-md bg-primary px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider text-primary-foreground transition-all hover:bg-primary/90"
+              className="flex h-9 items-center gap-1.5 rounded-md bg-primary px-4 text-xs font-medium text-primary-foreground hover:opacity-90"
             >
               <Plus className="h-3.5 w-3.5" />
-              Add Camera to Grid
+              Add camera feed
             </button>
           </div>
         </form>
-      </div>
+      </section>
 
-      {/* Custom cameras list */}
-      {customCameras.length > 0 && (
-        <div className="rounded-lg border border-border bg-card p-4">
-          <div className="mb-3 flex items-center gap-2">
-            <Video className="h-4 w-4 text-primary" />
-            <h3 className="font-mono text-sm font-bold uppercase tracking-wider text-foreground">
-              Your Custom Cameras ({customCameras.length})
-            </h3>
+      <section className="rounded-lg border border-border bg-card overflow-hidden">
+        <div className="border-b border-border px-4 py-3 text-xs font-semibold text-foreground">
+          Custom Cameras ({customCameras.length})
+        </div>
+
+        {customCameras.length === 0 ? (
+          <div className="px-6 py-10 text-center">
+            <Video className="mx-auto mb-2 h-7 w-7 text-muted-foreground/40" />
+            <p className="text-xs text-muted-foreground">No custom cameras added yet.</p>
           </div>
-          <div className="space-y-2">
-            {customCameras.map(cam => (
-              <div key={cam.id} className="flex items-center justify-between rounded-md border border-border bg-muted/50 px-3 py-2">
-                <div className="flex items-center gap-3">
-                  <Monitor className="h-3.5 w-3.5 text-primary" />
-                  <div>
-                    <span className="font-mono text-xs font-bold text-foreground">{cam.name}</span>
-                    <span className="ml-2 font-mono text-[10px] text-muted-foreground">{cam.location}</span>
-                  </div>
-                  <span className="rounded-sm bg-primary/10 px-1.5 py-0.5 font-mono text-[9px] text-primary">{cam.streamType.toUpperCase()}</span>
-                  {cam.ip !== "0.0.0.0" && (
-                    <span className="flex items-center gap-1 font-mono text-[10px] text-muted-foreground">
-                      <Wifi className="h-3 w-3" /> {cam.ip}
-                    </span>
-                  )}
+        ) : (
+          <div className="divide-y divide-border">
+            {customCameras.map((cam) => (
+              <div
+                key={cam.id}
+                className="flex items-center justify-between gap-3 px-4 py-3"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-foreground">
+                    {cam.location} <span className="font-mono text-xs text-muted-foreground">· {cam.name}</span>
+                  </p>
+                  <p className="mt-0.5 truncate font-mono text-xs text-muted-foreground">
+                    {cam.streamType.toUpperCase()} · {cam.streamUrl}
+                  </p>
                 </div>
-                <button
-                  onClick={() => onRemoveCamera(cam.id)}
-                  className="rounded p-1 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+                <div className="flex shrink-0 items-center gap-1">
+                  {cam.streamUrl && (
+                    <a
+                      href={cam.streamUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Open ${cam.name}`}
+                      className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => onRemoveCamera(cam.id)}
+                    aria-label={`Remove ${cam.name}`}
+                    className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/15 hover:text-destructive"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>
-        </div>
-      )}
+        )}
+      </section>
     </div>
   );
 };

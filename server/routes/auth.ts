@@ -1,5 +1,6 @@
 import { Router, Request, Response } from "express";
-import bcrypt from "bcrypt";
+import crypto from "crypto";
+import bcrypt from "bcryptjs";
 import { db } from "../db.js";
 import { users } from "../../shared/schema.js";
 import { eq } from "drizzle-orm";
@@ -10,6 +11,14 @@ declare module "express-session" {
     userEmail: string;
   }
 }
+
+interface MemoryUser {
+  id: string;
+  email: string;
+  passwordHash: string;
+}
+
+const memoryUsers = new Map<string, MemoryUser>();
 
 const router = Router();
 
@@ -22,14 +31,32 @@ router.post("/signup", async (req: Request, res: Response) => {
     return res.status(400).json({ error: "Password must be at least 6 characters" });
   }
 
+  const normalizedEmail = String(email).trim().toLowerCase();
+
   try {
-    const existing = await db.select().from(users).where(eq(users.email, email)).limit(1);
+    const passwordHash = await bcrypt.hash(password, 10);
+
+    if (!db) {
+      if (memoryUsers.has(normalizedEmail)) {
+        return res.status(400).json({ error: "Email already registered" });
+      }
+      const user: MemoryUser = {
+        id: crypto.randomUUID(),
+        email: normalizedEmail,
+        passwordHash,
+      };
+      memoryUsers.set(normalizedEmail, user);
+      req.session.userId = user.id;
+      req.session.userEmail = user.email;
+      return res.json({ user: { id: user.id, email: user.email } });
+    }
+
+    const existing = await db.select().from(users).where(eq(users.email, normalizedEmail)).limit(1);
     if (existing.length > 0) {
       return res.status(400).json({ error: "Email already registered" });
     }
 
-    const passwordHash = await bcrypt.hash(password, 10);
-    const [user] = await db.insert(users).values({ email, passwordHash }).returning();
+    const [user] = await db.insert(users).values({ email: normalizedEmail, passwordHash }).returning();
 
     req.session.userId = user.id;
     req.session.userEmail = user.email;
@@ -47,15 +74,31 @@ router.post("/signin", async (req: Request, res: Response) => {
     return res.status(400).json({ error: "Email and password are required" });
   }
 
+  const normalizedEmail = String(email).trim().toLowerCase();
+
   // Built-in admin account — no database required
-  if (email === "admin" && password === "admin") {
+  if (normalizedEmail === "admin" && password === "admin") {
     req.session.userId = "admin";
     req.session.userEmail = "admin";
     return res.json({ user: { id: "admin", email: "admin" } });
   }
 
   try {
-    const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
+    if (!db) {
+      const user = memoryUsers.get(normalizedEmail);
+      if (!user) {
+        return res.status(401).json({ error: "Invalid email or password" });
+      }
+      const valid = await bcrypt.compare(password, user.passwordHash);
+      if (!valid) {
+        return res.status(401).json({ error: "Invalid email or password" });
+      }
+      req.session.userId = user.id;
+      req.session.userEmail = user.email;
+      return res.json({ user: { id: user.id, email: user.email } });
+    }
+
+    const [user] = await db.select().from(users).where(eq(users.email, normalizedEmail)).limit(1);
     if (!user) {
       return res.status(401).json({ error: "Invalid email or password" });
     }

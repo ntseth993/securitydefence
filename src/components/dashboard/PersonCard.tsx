@@ -14,7 +14,7 @@ export const PersonCard = ({ person, lastDetection, onClick }: PersonCardProps) 
       onClick={onClick}
       className={cn(
         "cursor-pointer rounded-lg border bg-card p-4 transition-all hover:border-primary/40",
-        person.isFlagged && "border-alert/40 glow-red hover:border-alert/60"
+        person.isFlagged && "border-alert/50 hover:border-alert"
       )}
     >
       <div className="flex gap-4">

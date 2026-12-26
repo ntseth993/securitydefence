@@ -2,18 +2,52 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import {
-  Activity, Plane, MapPin, Wifi, RefreshCw, Loader2,
-  AlertTriangle, Globe, Radio, LocateFixed, Layers, Eye, EyeOff,
-  Clock, Zap, Navigation, ChevronDown
+  Activity,
+  Plane,
+  RefreshCw,
+  Loader2,
+  LocateFixed,
+  Layers,
+  Eye,
+  EyeOff,
+  ChevronDown,
+  AlertCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGeolocation } from "@/hooks/useGeolocation";
 
 interface EarthquakeFeature {
   id: string;
-  properties: { mag: number; place: string; time: number; url: string; status: string; type: string };
+  properties: {
+    mag: number;
+    place: string;
+    time: number;
+    url: string;
+    status: string;
+    type: string;
+  };
   geometry: { coordinates: [number, number, number] };
 }
+
+type OpenSkyStateRow = [
+  string,
+  string | null,
+  string,
+  number | null,
+  number,
+  number | null,
+  number | null,
+  number | null,
+  boolean,
+  number | null,
+  number | null,
+  number | null,
+  number[] | null,
+  number | null,
+  string | null,
+  boolean,
+  number
+];
 
 interface Aircraft {
   icao24: string;
@@ -27,86 +61,52 @@ interface Aircraft {
   on_ground: boolean;
 }
 
-interface LiveCounts {
-  quakes: number;
-  aircraft: number;
-  lastQuakeRefresh: Date | null;
-  lastAircraftRefresh: Date | null;
-}
-
 const BASE_LAYERS = [
   {
     id: "dark",
     label: "Dark",
-    icon: "🌑",
     url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
     attr: "&copy; CARTO",
   },
   {
     id: "satellite",
     label: "Satellite",
-    icon: "🛰️",
     url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
     attr: "&copy; Esri",
   },
   {
     id: "street",
     label: "Street",
-    icon: "🗺️",
     url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
     attr: "&copy; OSM",
   },
   {
     id: "terrain",
     label: "Terrain",
-    icon: "🏔️",
     url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
     attr: "&copy; OpenTopoMap",
   },
 ];
 
 const OVERLAY_KEYS = ["gps", "earthquakes", "aircraft"] as const;
-type OverlayKey = typeof OVERLAY_KEYS[number];
+type OverlayKey = (typeof OVERLAY_KEYS)[number];
 
-const OVERLAY_META: Record<OverlayKey, { label: string; color: string; icon: React.ElementType }> = {
-  gps: { label: "My GPS", color: "text-success", icon: LocateFixed },
-  earthquakes: { label: "Earthquakes", color: "text-destructive", icon: Activity },
-  aircraft: { label: "Live Aircraft", color: "text-info", icon: Plane },
+const OVERLAY_META: Record<
+  OverlayKey,
+  { label: string; color: string; icon: React.ElementType }
+> = {
+  gps: { label: "My Location", color: "text-primary", icon: LocateFixed },
+  earthquakes: { label: "Earthquakes (USGS)", color: "text-destructive", icon: Activity },
+  aircraft: { label: "Aircraft (OpenSky)", color: "text-info", icon: Plane },
 };
 
-async function fetchEarthquakes(): Promise<EarthquakeFeature[]> {
-  const res = await fetch(
-    "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_hour.geojson",
-    { signal: AbortSignal.timeout(10000) }
-  );
-  const data = await res.json();
-  return (data.features || []).filter((f: EarthquakeFeature) => f.geometry && f.geometry.coordinates);
-}
-
-async function fetchAircraft(): Promise<Aircraft[]> {
-  try {
-    const res = await fetch("https://opensky-network.org/api/states/all?lamin=-5&lomin=28&lamax=5&lomax=42", {
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!res.ok) throw new Error("OpenSky rate limited");
-    const data = await res.json();
-    const states: Aircraft[] = (data.states || [])
-      .filter((s: any[]) => s[5] !== null && s[6] !== null)
-      .map((s: any[]) => ({
-        icao24: s[0],
-        callsign: (s[1] || "N/A").trim() || "N/A",
-        origin_country: s[2] || "Unknown",
-        lon: s[5],
-        lat: s[6],
-        geo_altitude: s[13],
-        velocity: s[9],
-        true_track: s[10],
-        on_ground: s[8],
-      }));
-    return states;
-  } catch {
-    return [];
-  }
+function escapeHtml(raw: string): string {
+  return raw
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 function magColor(mag: number): string {
@@ -114,11 +114,48 @@ function magColor(mag: number): string {
   if (mag >= 4) return "#f97316";
   if (mag >= 3) return "#f59e0b";
   if (mag >= 2) return "#eab308";
-  return "#22c55e";
+  return "#10b981";
 }
 
 function magRadius(mag: number): number {
-  return Math.max(4, mag * 3.5);
+  return Math.max(4, mag * 3.2);
+}
+
+async function fetchEarthquakes(): Promise<EarthquakeFeature[]> {
+  const res = await fetch(
+    "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_hour.geojson",
+    { signal: AbortSignal.timeout(10000) }
+  );
+  if (!res.ok) throw new Error(`USGS HTTP ${res.status}`);
+  const data = (await res.json()) as { features?: EarthquakeFeature[] };
+  return (data.features ?? []).filter((f) => f.geometry?.coordinates);
+}
+
+async function fetchAircraftForBounds(bounds: L.LatLngBounds): Promise<Aircraft[]> {
+  const lamin = Math.max(-85, bounds.getSouth());
+  const lamax = Math.min(85, bounds.getNorth());
+  const lomin = Math.max(-180, bounds.getWest());
+  const lomax = Math.min(180, bounds.getEast());
+
+  const url = `https://opensky-network.org/api/states/all?lamin=${lamin.toFixed(2)}&lomin=${lomin.toFixed(2)}&lamax=${lamax.toFixed(2)}&lomax=${lomax.toFixed(2)}`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
+  if (res.status === 429) throw new Error("OpenSky rate limit reached. Wait a moment and refresh.");
+  if (!res.ok) throw new Error(`OpenSky HTTP ${res.status}`);
+
+  const data = (await res.json()) as { states?: OpenSkyStateRow[] | null };
+  return (data.states ?? [])
+    .filter((s) => s[5] !== null && s[6] !== null)
+    .map((s) => ({
+      icao24: s[0],
+      callsign: (s[1] || "N/A").trim() || "N/A",
+      origin_country: s[2] || "Unknown",
+      lon: s[5]!,
+      lat: s[6]!,
+      geo_altitude: s[13],
+      velocity: s[9],
+      true_track: s[10],
+      on_ground: s[8],
+    }));
 }
 
 export const LiveMapPanel = () => {
@@ -130,440 +167,439 @@ export const LiveMapPanel = () => {
     earthquakes: L.layerGroup(),
     aircraft: L.layerGroup(),
   });
+  const centeredOnGeo = useRef(false);
 
   const [activeBase, setActiveBase] = useState("dark");
-  const [overlays, setOverlays] = useState<Record<OverlayKey, boolean>>({ gps: true, earthquakes: true, aircraft: true });
+  const [overlays, setOverlays] = useState<Record<OverlayKey, boolean>>({
+    gps: true,
+    earthquakes: true,
+    aircraft: true,
+  });
   const [quakes, setQuakes] = useState<EarthquakeFeature[]>([]);
   const [planes, setPlanes] = useState<Aircraft[]>([]);
-  const [counts, setCounts] = useState<LiveCounts>({ quakes: 0, aircraft: 0, lastQuakeRefresh: null, lastAircraftRefresh: null });
+  const [quakeError, setQuakeError] = useState<string | null>(null);
+  const [aircraftError, setAircraftError] = useState<string | null>(null);
+  const [lastQuakeRefresh, setLastQuakeRefresh] = useState<Date | null>(null);
+  const [lastAircraftRefresh, setLastAircraftRefresh] = useState<Date | null>(null);
   const [loadingQ, setLoadingQ] = useState(false);
   const [loadingA, setLoadingA] = useState(false);
   const [layerPanelOpen, setLayerPanelOpen] = useState(true);
 
   const { status: geoStatus, location: geoLoc, request: requestGeo } = useGeolocation(true);
 
-  // Init map once
   useEffect(() => {
-    if (!mapRef.current) return;
-    if (mapInstance.current) return;
+    if (!mapRef.current || mapInstance.current) return;
 
     const map = L.map(mapRef.current, {
       zoomControl: false,
       attributionControl: true,
-      center: [0, 35],
-      zoom: 5,
+      center: [20, 0],
+      zoom: 3,
     });
     mapInstance.current = map;
     L.control.zoom({ position: "bottomright" }).addTo(map);
 
-    // Build base layers
-    BASE_LAYERS.forEach(bl => {
+    BASE_LAYERS.forEach((bl) => {
       const tl = L.tileLayer(bl.url, { maxZoom: 19, attribution: bl.attr });
       baseLayers.current[bl.id] = tl;
       if (bl.id === "dark") tl.addTo(map);
     });
 
-    // Add all overlay layer groups to map initially (visibility controlled by adding/removing)
-    OVERLAY_KEYS.forEach(k => layerGroups.current[k].addTo(map));
+    OVERLAY_KEYS.forEach((k) => layerGroups.current[k].addTo(map));
 
     return () => {
-      if (mapInstance.current) { mapInstance.current.remove(); mapInstance.current = null; }
+      map.remove();
+      mapInstance.current = null;
     };
   }, []);
 
-  // Switch base layer
   useEffect(() => {
     const map = mapInstance.current;
     if (!map) return;
     Object.entries(baseLayers.current).forEach(([id, tl]) => {
-      if (id === activeBase) { if (!map.hasLayer(tl)) tl.addTo(map); }
-      else { if (map.hasLayer(tl)) map.removeLayer(tl); }
+      if (id === activeBase && !map.hasLayer(tl)) tl.addTo(map);
+      if (id !== activeBase && map.hasLayer(tl)) map.removeLayer(tl);
     });
   }, [activeBase]);
 
-  // Toggle overlay visibility
   useEffect(() => {
     const map = mapInstance.current;
     if (!map) return;
-    OVERLAY_KEYS.forEach(k => {
+    OVERLAY_KEYS.forEach((k) => {
       const lg = layerGroups.current[k];
-      if (overlays[k]) { if (!map.hasLayer(lg)) lg.addTo(map); }
-      else { if (map.hasLayer(lg)) map.removeLayer(lg); }
+      if (overlays[k] && !map.hasLayer(lg)) lg.addTo(map);
+      if (!overlays[k] && map.hasLayer(lg)) map.removeLayer(lg);
     });
   }, [overlays]);
 
-  // Render GPS marker
   useEffect(() => {
     if (!geoLoc) return;
     const lg = layerGroups.current.gps;
     lg.clearLayers();
 
-    const pulse = L.circleMarker([geoLoc.lat, geoLoc.lng], {
-      radius: 22, fillColor: "transparent", color: "#22c55e", weight: 1.5, opacity: 0.4,
-    });
     const dot = L.circleMarker([geoLoc.lat, geoLoc.lng], {
-      radius: 9, fillColor: "#22c55e", color: "#22c55e", weight: 2, fillOpacity: 0.9,
+      radius: 8,
+      fillColor: "#10b981",
+      color: "#0f172a",
+      weight: 2,
+      fillOpacity: 0.95,
     });
     const acc = L.circle([geoLoc.lat, geoLoc.lng], {
-      radius: geoLoc.accuracy, color: "#22c55e", fillColor: "#22c55e",
-      weight: 1, opacity: 0.3, fillOpacity: 0.05,
+      radius: geoLoc.accuracy,
+      color: "#10b981",
+      fillColor: "#10b981",
+      weight: 1,
+      opacity: 0.35,
+      fillOpacity: 0.06,
     });
 
-    dot.bindPopup(`<div style="font-family:monospace;font-size:10px">
-      <b style="color:#22c55e">● YOUR LOCATION (GPS)</b><br>
-      ${geoLoc.lat.toFixed(6)}°, ${geoLoc.lng.toFixed(6)}°<br>
-      Accuracy: ±${Math.round(geoLoc.accuracy)}m<br>
-      <small>${new Date(geoLoc.timestamp).toLocaleTimeString()}</small>
-    </div>`);
+    dot.bindPopup(
+      `<div style="font-size:12px;line-height:1.4">
+        <div style="font-weight:600;color:#10b981">${geoLoc.source === "ip" ? "Approximate IP Location" : "GPS Location"}</div>
+        <div style="font-family:monospace">${geoLoc.lat.toFixed(5)}, ${geoLoc.lng.toFixed(5)}</div>
+        <div style="color:#94a3b8;font-size:11px">Accuracy: ±${Math.round(geoLoc.accuracy)} m</div>
+      </div>`,
+      { className: "dark-popup" }
+    );
 
     lg.addLayer(acc);
-    lg.addLayer(pulse);
     lg.addLayer(dot);
 
-    if (mapInstance.current && overlays.gps) {
-      mapInstance.current.setView([geoLoc.lat, geoLoc.lng], Math.max(mapInstance.current.getZoom(), 7));
+    if (mapInstance.current && overlays.gps && !centeredOnGeo.current) {
+      centeredOnGeo.current = true;
+      mapInstance.current.setView([geoLoc.lat, geoLoc.lng], 6);
     }
-  }, [geoLoc]);
+  }, [geoLoc, overlays.gps]);
 
-  // Render earthquakes
   useEffect(() => {
     const lg = layerGroups.current.earthquakes;
     lg.clearLayers();
-    quakes.forEach(eq => {
+    quakes.forEach((eq) => {
       const [lon, lat, depth] = eq.geometry.coordinates;
       const mag = eq.properties.mag;
       const color = magColor(mag);
-      const radius = magRadius(mag);
       const time = new Date(eq.properties.time).toLocaleTimeString();
 
       const circle = L.circleMarker([lat, lon], {
-        radius, fillColor: color, color, weight: 1.5, opacity: 1, fillOpacity: 0.6,
+        radius: magRadius(mag),
+        fillColor: color,
+        color: "#0f172a",
+        weight: 1,
+        fillOpacity: 0.75,
       });
-      circle.bindPopup(`<div style="font-family:monospace;font-size:10px;min-width:200px">
-        <b style="color:${color}">M${mag.toFixed(1)} Earthquake</b><br>
-        ${eq.properties.place}<br>
-        Depth: ${depth.toFixed(1)} km<br>
-        <small>${time}</small>
-      </div>`);
+      circle.bindPopup(
+        `<div style="font-size:12px;line-height:1.4;min-width:190px">
+          <div style="font-weight:600;color:${color}">M${mag.toFixed(1)} Earthquake</div>
+          <div>${escapeHtml(eq.properties.place || "Unknown location")}</div>
+          <div style="color:#94a3b8;font-size:11px">Depth: ${depth.toFixed(1)} km · ${escapeHtml(time)}</div>
+        </div>`,
+        { className: "dark-popup" }
+      );
       lg.addLayer(circle);
     });
   }, [quakes]);
 
-  // Render aircraft
   useEffect(() => {
     const lg = layerGroups.current.aircraft;
     lg.clearLayers();
-    planes.slice(0, 80).forEach(ac => {
-      if (!ac.lat || !ac.lon) return;
+    planes.slice(0, 120).forEach((ac) => {
       const track = ac.true_track ?? 0;
-      const speed = ac.velocity ? `${Math.round(ac.velocity * 3.6)} km/h` : "?";
-      const alt = ac.geo_altitude ? `${Math.round(ac.geo_altitude)}m` : "ground";
-      const color = ac.on_ground ? "#94a3b8" : "#0ea5e9";
+      const speed = ac.velocity ? `${Math.round(ac.velocity * 3.6)} km/h` : "N/A";
+      const alt = ac.geo_altitude ? `${Math.round(ac.geo_altitude)} m` : ac.on_ground ? "Ground" : "N/A";
+      const color = ac.on_ground ? "#94a3b8" : "#38bdf8";
 
       const icon = L.divIcon({
-        html: `<div style="
-          transform: rotate(${track}deg);
-          color: ${color};
-          font-size: 14px;
-          line-height: 1;
-          text-shadow: 0 0 4px rgba(0,0,0,0.8);
-          filter: drop-shadow(0 0 3px ${color});
-        ">✈</div>`,
-        iconSize: [16, 16],
-        iconAnchor: [8, 8],
+        html: `<div style="transform:rotate(${track}deg);color:${color};font-size:14px;line-height:1;">▲</div>`,
+        iconSize: [14, 14],
+        iconAnchor: [7, 7],
         className: "",
       });
 
       const marker = L.marker([ac.lat, ac.lon], { icon });
-      marker.bindPopup(`<div style="font-family:monospace;font-size:10px;min-width:180px">
-        <b style="color:#0ea5e9">✈ ${ac.callsign}</b><br>
-        ICAO: ${ac.icao24}<br>
-        Country: ${ac.origin_country}<br>
-        Altitude: ${alt} · Speed: ${speed}<br>
-        Status: ${ac.on_ground ? "On Ground" : "Airborne"}
-      </div>`);
+      marker.bindPopup(
+        `<div style="font-size:12px;line-height:1.4;min-width:180px">
+          <div style="font-weight:600;color:${color}">${escapeHtml(ac.callsign)}</div>
+          <div>ICAO: <span style="font-family:monospace">${escapeHtml(ac.icao24)}</span></div>
+          <div>Origin: ${escapeHtml(ac.origin_country)}</div>
+          <div style="color:#94a3b8;font-size:11px">Alt: ${escapeHtml(alt)} · Speed: ${escapeHtml(speed)}</div>
+        </div>`,
+        { className: "dark-popup" }
+      );
       lg.addLayer(marker);
     });
   }, [planes]);
 
   const refreshQuakes = useCallback(async () => {
     setLoadingQ(true);
+    setQuakeError(null);
     try {
       const data = await fetchEarthquakes();
       setQuakes(data);
-      setCounts(c => ({ ...c, quakes: data.length, lastQuakeRefresh: new Date() }));
-    } catch {}
-    setLoadingQ(false);
+      setLastQuakeRefresh(new Date());
+    } catch (err) {
+      setQuakeError(err instanceof Error ? err.message : "Failed to fetch USGS earthquake feed");
+    } finally {
+      setLoadingQ(false);
+    }
   }, []);
 
   const refreshAircraft = useCallback(async () => {
+    const map = mapInstance.current;
+    if (!map) return;
     setLoadingA(true);
+    setAircraftError(null);
     try {
-      const data = await fetchAircraft();
+      const data = await fetchAircraftForBounds(map.getBounds());
       setPlanes(data);
-      setCounts(c => ({ ...c, aircraft: data.length, lastAircraftRefresh: new Date() }));
-    } catch {}
-    setLoadingA(false);
+      setLastAircraftRefresh(new Date());
+    } catch (err) {
+      setAircraftError(err instanceof Error ? err.message : "Failed to fetch OpenSky aircraft feed");
+    } finally {
+      setLoadingA(false);
+    }
   }, []);
 
-  // Initial fetch
   useEffect(() => {
     refreshQuakes();
     refreshAircraft();
-  }, []);
-
-  // Auto-refresh
-  useEffect(() => {
-    const qTimer = setInterval(refreshQuakes, 120_000);
-    const aTimer = setInterval(refreshAircraft, 45_000);
-    return () => { clearInterval(qTimer); clearInterval(aTimer); };
   }, [refreshQuakes, refreshAircraft]);
 
-  const toggleOverlay = (key: OverlayKey) => {
-    setOverlays(prev => ({ ...prev, [key]: !prev[key] }));
-  };
-
-  const timeAgo = (d: Date | null) => {
-    if (!d) return "—";
-    const s = Math.round((Date.now() - d.getTime()) / 1000);
-    if (s < 60) return `${s}s ago`;
-    return `${Math.floor(s / 60)}m ago`;
-  };
+  useEffect(() => {
+    const qTimer = setInterval(refreshQuakes, 120_000);
+    return () => clearInterval(qTimer);
+  }, [refreshQuakes]);
 
   return (
-    <div className="space-y-3">
-      {/* Stats bar */}
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border/60 bg-card/60 px-4 py-3 backdrop-blur-sm">
-        <div className="flex items-center gap-2">
-          <div className="h-2.5 w-2.5 rounded-full bg-primary animate-pulse" />
-          <span className="font-mono text-[10px] font-bold text-primary uppercase tracking-widest">Live Intelligence Map</span>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3">
+        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+          <span className="font-semibold text-foreground">Live Map</span>
+          <span aria-hidden="true">·</span>
+          <span>
+            {geoStatus === "granted"
+              ? geoLoc?.source === "ip"
+                ? "IP location (approx.)"
+                : "GPS active"
+              : geoStatus === "requesting"
+                ? "Locating…"
+                : "Location off"}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span className="tabular-nums">{quakes.length} earthquakes (last hr)</span>
+          <span aria-hidden="true">·</span>
+          <span className="tabular-nums">{planes.length} aircraft in view</span>
         </div>
 
-        {/* GPS status */}
-        <div className={cn("flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[9px]",
-          geoStatus === "granted" ? "border-success/40 bg-success/10 text-success" : "border-muted text-muted-foreground")}>
-          <LocateFixed className="h-2.5 w-2.5" />
-          {geoStatus === "granted"
-            ? geoLoc?.source === "ip" ? "IP Location (approx.)" : "GPS Active"
-            : geoStatus === "requesting" ? "Locating..."
-            : "Location Off"}
-        </div>
-
-        {/* Quake count */}
-        <div className="flex items-center gap-1.5 rounded-full border border-destructive/40 bg-destructive/10 px-2.5 py-0.5 font-mono text-[9px] text-destructive">
-          <Activity className="h-2.5 w-2.5" />
-          {counts.quakes} earthquakes · {timeAgo(counts.lastQuakeRefresh)}
-          <button onClick={refreshQuakes} disabled={loadingQ}
-            className="ml-1 hover:text-destructive/70 transition-colors">
-            <RefreshCw className={cn("h-2.5 w-2.5", loadingQ && "animate-spin")} />
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={refreshQuakes}
+            disabled={loadingQ}
+            className="flex h-8 items-center gap-1.5 rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-50"
+          >
+            <RefreshCw className={cn("h-3 w-3", loadingQ && "animate-spin")} />
+            Quakes
           </button>
-        </div>
-
-        {/* Aircraft count */}
-        <div className="flex items-center gap-1.5 rounded-full border border-info/40 bg-info/10 px-2.5 py-0.5 font-mono text-[9px] text-info">
-          <Plane className="h-2.5 w-2.5" />
-          {counts.aircraft} aircraft · {timeAgo(counts.lastAircraftRefresh)}
-          <button onClick={refreshAircraft} disabled={loadingA}
-            className="ml-1 hover:text-info/70 transition-colors">
-            <RefreshCw className={cn("h-2.5 w-2.5", loadingA && "animate-spin")} />
+          <button
+            type="button"
+            onClick={refreshAircraft}
+            disabled={loadingA}
+            className="flex h-8 items-center gap-1.5 rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-50"
+          >
+            <RefreshCw className={cn("h-3 w-3", loadingA && "animate-spin")} />
+            Aircraft in view
           </button>
+          {geoStatus !== "granted" && (
+            <button
+              type="button"
+              onClick={requestGeo}
+              className="flex h-8 items-center gap-1.5 rounded-md bg-primary px-2.5 text-xs font-medium text-primary-foreground hover:opacity-90"
+            >
+              <LocateFixed className="h-3 w-3" />
+              Locate me
+            </button>
+          )}
         </div>
-
-        {geoStatus === "denied" && (
-          <button onClick={requestGeo}
-            className="flex items-center gap-1 rounded-full border border-warning/40 bg-warning/10 px-2.5 py-0.5 font-mono text-[9px] text-warning hover:bg-warning/20 transition-colors">
-            <LocateFixed className="h-2.5 w-2.5" /> Enable GPS
-          </button>
-        )}
-
-        <span className="ml-auto font-mono text-[9px] text-muted-foreground">Auto-refreshes every 2min (quakes) · 45s (aircraft)</span>
       </div>
 
-      {/* Map container */}
-      <div className="relative rounded-2xl border border-border/50 overflow-hidden" style={{ height: "calc(100vh - 320px)", minHeight: 520 }}>
+      {(quakeError || aircraftError) && (
+        <div className="space-y-1.5 rounded-lg border border-warning/30 bg-warning/10 px-4 py-2.5 text-xs text-warning">
+          {quakeError && (
+            <p className="flex items-center gap-2">
+              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+              USGS feed: {quakeError}
+            </p>
+          )}
+          {aircraftError && (
+            <p className="flex items-center gap-2">
+              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+              OpenSky feed: {aircraftError}
+            </p>
+          )}
+        </div>
+      )}
+
+      <div
+        className="relative overflow-hidden rounded-lg border border-border bg-card"
+        style={{ height: "calc(100vh - 340px)", minHeight: 480 }}
+      >
         <div ref={mapRef} className="h-full w-full" />
 
-        {/* Layer Panel */}
-        <div className="absolute top-3 left-3 z-[1000] min-w-[200px]">
-          <div className="rounded-xl border border-border/60 bg-background/95 backdrop-blur-sm overflow-hidden shadow-lg">
-            <button
-              onClick={() => setLayerPanelOpen(p => !p)}
-              className="flex w-full items-center gap-2 px-3 py-2.5 hover:bg-muted/40 transition-colors"
-            >
+        <div className="absolute left-3 top-3 z-[1000] w-52 overflow-hidden rounded-lg border border-border bg-popover/95 shadow-xl">
+          <button
+            type="button"
+            onClick={() => setLayerPanelOpen((p) => !p)}
+            className="flex w-full items-center justify-between px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted/60"
+          >
+            <span className="flex items-center gap-2">
               <Layers className="h-3.5 w-3.5 text-primary" />
-              <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-foreground">Layers</span>
-              <ChevronDown className={cn("ml-auto h-3 w-3 text-muted-foreground transition-transform", layerPanelOpen && "rotate-180")} />
-            </button>
+              Layers
+            </span>
+            <ChevronDown
+              className={cn("h-3.5 w-3.5 text-muted-foreground transition-transform", layerPanelOpen && "rotate-180")}
+            />
+          </button>
 
-            {layerPanelOpen && (
-              <>
-                {/* Base maps */}
-                <div className="border-t border-border/40 px-3 py-2">
-                  <p className="font-mono text-[8px] uppercase tracking-widest text-muted-foreground mb-2">Base Map</p>
-                  <div className="grid grid-cols-2 gap-1">
-                    {BASE_LAYERS.map(bl => (
-                      <button
-                        key={bl.id}
-                        onClick={() => setActiveBase(bl.id)}
-                        className={cn(
-                          "flex items-center gap-1.5 rounded-lg px-2 py-1.5 font-mono text-[9px] transition-all text-left",
-                          activeBase === bl.id
-                            ? "bg-primary text-primary-foreground font-bold"
-                            : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-                        )}
-                      >
-                        <span>{bl.icon}</span> {bl.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Overlay layers */}
-                <div className="border-t border-border/40 px-3 py-2">
-                  <p className="font-mono text-[8px] uppercase tracking-widest text-muted-foreground mb-2">Live Overlays</p>
-                  <div className="space-y-1.5">
-                    {OVERLAY_KEYS.map(key => {
-                      const meta = OVERLAY_META[key];
-                      const on = overlays[key];
-                      return (
-                        <button
-                          key={key}
-                          onClick={() => toggleOverlay(key)}
-                          className={cn(
-                            "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 font-mono text-[9px] transition-all",
-                            on ? "bg-muted/60 text-foreground" : "text-muted-foreground hover:bg-muted/30"
-                          )}
-                        >
-                          {on
-                            ? <Eye className={cn("h-3 w-3 shrink-0", meta.color)} />
-                            : <EyeOff className="h-3 w-3 shrink-0 text-muted-foreground" />}
-                          <meta.icon className={cn("h-3 w-3 shrink-0", on ? meta.color : "text-muted-foreground")} />
-                          <span className={on ? "font-bold" : ""}>{meta.label}</span>
-                          {key === "earthquakes" && counts.quakes > 0 && (
-                            <span className="ml-auto rounded-full bg-destructive/20 px-1.5 py-0.5 text-[7px] font-bold text-destructive">{counts.quakes}</span>
-                          )}
-                          {key === "aircraft" && counts.aircraft > 0 && (
-                            <span className="ml-auto rounded-full bg-info/20 px-1.5 py-0.5 text-[7px] font-bold text-info">{counts.aircraft}</span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Legend */}
-                <div className="border-t border-border/40 px-3 py-2">
-                  <p className="font-mono text-[8px] uppercase tracking-widest text-muted-foreground mb-1.5">Earthquake Scale</p>
-                  {[{ label: "M5+", color: "#ef4444" }, { label: "M4–5", color: "#f97316" }, { label: "M3–4", color: "#f59e0b" }, { label: "<M3", color: "#22c55e" }].map(e => (
-                    <div key={e.label} className="flex items-center gap-2 py-0.5">
-                      <div className="h-2 w-2 rounded-full" style={{ backgroundColor: e.color }} />
-                      <span className="font-mono text-[8px] text-muted-foreground">{e.label}</span>
-                    </div>
+          {layerPanelOpen && (
+            <div className="space-y-3 border-t border-border p-3">
+              <div>
+                <p className="mb-1.5 text-[11px] font-medium text-muted-foreground">Base map</p>
+                <div className="grid grid-cols-2 gap-1">
+                  {BASE_LAYERS.map((bl) => (
+                    <button
+                      key={bl.id}
+                      type="button"
+                      onClick={() => setActiveBase(bl.id)}
+                      className={cn(
+                        "rounded-md px-2 py-1.5 text-left text-xs font-medium transition-colors",
+                        activeBase === bl.id
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted/50 text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      {bl.label}
+                    </button>
                   ))}
                 </div>
-              </>
-            )}
-          </div>
-        </div>
+              </div>
 
-        {/* Live badge */}
-        <div className="absolute top-3 right-3 z-[1000] flex items-center gap-1.5 rounded-lg bg-background/90 border border-primary/40 px-2.5 py-1.5">
-          <div className="h-2 w-2 rounded-full bg-primary animate-pulse" />
-          <span className="font-mono text-[9px] font-bold text-primary">LIVE DATA</span>
-        </div>
-
-        {/* GPS locate button */}
-        {geoStatus === "denied" && (
-          <button
-            onClick={requestGeo}
-            className="absolute bottom-16 right-3 z-[1000] flex items-center gap-1.5 rounded-lg bg-success/90 px-3 py-2 font-mono text-[9px] font-bold text-white shadow hover:bg-success transition-colors"
-          >
-            <LocateFixed className="h-3 w-3" /> Enable GPS
-          </button>
-        )}
-
-        {/* Data source credits */}
-        <div className="absolute bottom-6 right-3 z-[1000] rounded-lg bg-background/80 border border-border/40 px-2 py-1">
-          <p className="font-mono text-[7px] text-muted-foreground">
-            Quakes: USGS · Aircraft: OpenSky Network · Map: © CARTO / Esri / OSM
-          </p>
+              <div>
+                <p className="mb-1.5 text-[11px] font-medium text-muted-foreground">Data overlays</p>
+                <div className="space-y-1">
+                  {OVERLAY_KEYS.map((key) => {
+                    const meta = OVERLAY_META[key];
+                    const on = overlays[key];
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setOverlays((prev) => ({ ...prev, [key]: !prev[key] }))}
+                        className={cn(
+                          "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-xs transition-colors",
+                          on ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/50"
+                        )}
+                      >
+                        {on ? (
+                          <Eye className={cn("h-3.5 w-3.5 shrink-0", meta.color)} />
+                        ) : (
+                          <EyeOff className="h-3.5 w-3.5 shrink-0" />
+                        )}
+                        <span className="truncate">{meta.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Data summary cards */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        {/* GPS */}
-        <div className="rounded-xl border border-success/30 bg-card/60 p-4">
-          <div className="flex items-center gap-2 mb-3">
-            <LocateFixed className="h-4 w-4 text-success" />
-            <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Your Live Position</span>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        <div className="rounded-lg border border-border bg-card p-4">
+          <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-foreground">
+            <LocateFixed className="h-3.5 w-3.5 text-primary" />
+            Your Position
           </div>
           {geoLoc ? (
-            <div className="space-y-1">
-              <p className="font-mono text-[11px] font-bold text-success">{geoLoc.lat.toFixed(6)}°, {geoLoc.lng.toFixed(6)}°</p>
-              <p className="font-mono text-[9px] text-muted-foreground">Accuracy: ±{Math.round(geoLoc.accuracy)}m</p>
-              <p className="font-mono text-[9px] text-muted-foreground">Updated: {new Date(geoLoc.timestamp).toLocaleTimeString("en-US", { hour12: false })}</p>
+            <div className="space-y-1 text-xs">
+              <p className="font-mono text-foreground tabular-nums">
+                {geoLoc.lat.toFixed(5)}, {geoLoc.lng.toFixed(5)}
+              </p>
+              <p className="text-muted-foreground">
+                Accuracy: ±{Math.round(geoLoc.accuracy)} m · {geoLoc.source === "ip" ? "IP estimate" : "GPS"}
+              </p>
             </div>
           ) : (
-            <div>
-              <p className="font-mono text-[9px] text-muted-foreground mb-2">{geoStatus === "requesting" ? "Waiting for permission..." : "GPS not enabled"}</p>
-              {geoStatus === "denied" && (
-                <button onClick={requestGeo} className="font-mono text-[9px] text-success underline">Request GPS access</button>
-              )}
-            </div>
+            <p className="text-xs text-muted-foreground">
+              {geoStatus === "requesting" ? "Requesting location…" : "Location unavailable or denied."}
+            </p>
           )}
         </div>
 
-        {/* Recent earthquakes */}
-        <div className="rounded-xl border border-destructive/30 bg-card/60 p-4">
-          <div className="flex items-center gap-2 mb-3">
-            <Activity className="h-4 w-4 text-destructive" />
-            <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Recent Earthquakes</span>
-            {loadingQ && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground ml-auto" />}
+        <div className="rounded-lg border border-border bg-card p-4">
+          <div className="mb-2 flex items-center justify-between text-xs font-semibold text-foreground">
+            <span className="flex items-center gap-2">
+              <Activity className="h-3.5 w-3.5 text-destructive" />
+              Recent Earthquakes
+            </span>
+            {loadingQ && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
           </div>
           {quakes.length === 0 ? (
-            <p className="font-mono text-[9px] text-muted-foreground">{loadingQ ? "Fetching from USGS..." : "No earthquakes in last hour"}</p>
+            <p className="text-xs text-muted-foreground">
+              {quakeError || (loadingQ ? "Fetching USGS feed…" : "No earthquakes in the past hour.")}
+            </p>
           ) : (
-            <div className="space-y-1.5 max-h-32 overflow-y-auto">
-              {quakes.slice(0, 5).map(eq => (
-                <div key={eq.id} className="flex items-start gap-2">
-                  <span className="font-mono text-[9px] font-bold shrink-0" style={{ color: magColor(eq.properties.mag) }}>
+            <div className="space-y-1 text-xs">
+              {quakes.slice(0, 4).map((eq) => (
+                <div key={eq.id} className="flex items-center gap-2">
+                  <span
+                    className="shrink-0 font-mono font-semibold tabular-nums"
+                    style={{ color: magColor(eq.properties.mag) }}
+                  >
                     M{eq.properties.mag.toFixed(1)}
                   </span>
-                  <span className="font-mono text-[9px] text-foreground truncate">{eq.properties.place}</span>
+                  <span className="truncate text-muted-foreground">{eq.properties.place}</span>
                 </div>
               ))}
-              {quakes.length > 5 && (
-                <p className="font-mono text-[8px] text-muted-foreground">+{quakes.length - 5} more</p>
-              )}
             </div>
+          )}
+          {lastQuakeRefresh && (
+            <p className="mt-2 text-[11px] text-muted-foreground">
+              Updated {lastQuakeRefresh.toLocaleTimeString()}
+            </p>
           )}
         </div>
 
-        {/* Aircraft */}
-        <div className="rounded-xl border border-info/30 bg-card/60 p-4">
-          <div className="flex items-center gap-2 mb-3">
-            <Plane className="h-4 w-4 text-info" />
-            <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Live Aircraft (Region)</span>
-            {loadingA && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground ml-auto" />}
+        <div className="rounded-lg border border-border bg-card p-4">
+          <div className="mb-2 flex items-center justify-between text-xs font-semibold text-foreground">
+            <span className="flex items-center gap-2">
+              <Plane className="h-3.5 w-3.5 text-info" />
+              Aircraft in Viewport
+            </span>
+            {loadingA && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
           </div>
           {planes.length === 0 ? (
-            <p className="font-mono text-[9px] text-muted-foreground">{loadingA ? "Querying OpenSky Network..." : "No aircraft data (rate limit)"}</p>
+            <p className="text-xs text-muted-foreground">
+              {aircraftError || (loadingA ? "Querying OpenSky Network…" : "Pan or zoom map and click Aircraft in view.")}
+            </p>
           ) : (
-            <div className="space-y-1.5 max-h-32 overflow-y-auto">
-              {planes.slice(0, 5).map(ac => (
-                <div key={ac.icao24} className="flex items-center gap-2">
-                  <span className="font-mono text-[9px] font-bold text-info shrink-0">{ac.callsign}</span>
-                  <span className="font-mono text-[9px] text-muted-foreground truncate">{ac.origin_country}</span>
-                  <span className="ml-auto font-mono text-[8px] text-muted-foreground shrink-0">
+            <div className="space-y-1 text-xs">
+              {planes.slice(0, 4).map((ac) => (
+                <div key={ac.icao24} className="flex items-center justify-between gap-2">
+                  <span className="font-mono font-semibold text-info">{ac.callsign}</span>
+                  <span className="truncate text-muted-foreground">{ac.origin_country}</span>
+                  <span className="shrink-0 font-mono text-muted-foreground tabular-nums">
                     {ac.on_ground ? "GND" : ac.geo_altitude ? `${Math.round(ac.geo_altitude)}m` : "AIR"}
                   </span>
                 </div>
               ))}
-              {planes.length > 5 && (
-                <p className="font-mono text-[8px] text-muted-foreground">+{planes.length - 5} more · click map markers for details</p>
-              )}
             </div>
+          )}
+          {lastAircraftRefresh && (
+            <p className="mt-2 text-[11px] text-muted-foreground">
+              Updated {lastAircraftRefresh.toLocaleTimeString()}
+            </p>
           )}
         </div>
       </div>
